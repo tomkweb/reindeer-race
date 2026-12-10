@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reindeer Dash v8.24.0</title>
+<title>Reindeer Dash v8.25.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -109,13 +109,14 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.24.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.25.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
     <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
       <button class="bigBtn" id="introBtn" style="display:none;background:linear-gradient(180deg,#7cc4f0,#3f8fc4);box-shadow:0 6px 0 #1d5a85">🎤 Intro</button>
       <button class="bigBtn" id="startBtn">Start Race</button>
+      <button class="bigBtn" id="practiceBtn" style="display:none;background:linear-gradient(180deg,#fcd34d,#f59e0b);box-shadow:0 6px 0 #92400e">🎓 Practice race</button>
       <button class="bigBtn" id="calBtn" style="background:linear-gradient(180deg,#e87777,#c44040);box-shadow:0 6px 0 #7a1a1a;display:none">🔴 Calibrate Nose</button>
     </div>
   </div>
@@ -161,7 +162,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.24.0';
+const VERSION='v8.25.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -586,7 +587,10 @@ function crowdUpdate(){
 let raceStats={};      // facts the winner's interview talks about (margin, far-turn order…)
 let dramaCloser=null;  // the designated come-from-behind runner this race
 let dramaCloserWins=true; // ~80% of races the charge gets there; sometimes a nose short
-let raceCount=0, grinchRace=false;  // every 3rd race the Grinch steals it
+// THE GRINCH: never race 1, never a practice race; from race 2 on a 1-in-4 chance,
+// never twice in a row. ?grinch=1 forces him into every real race (home testing).
+let raceCount=0, grinchRace=false, lastWasGrinch=false, practiceNext=false;
+const FORCE_GRINCH = /[?&]grinch=1(&|$)/.test(location.search);
 let grinch=null;  // built lazily on the first Grinch race
 let activeCam='auto';  // the camera actually rendering this frame (resolves 'auto' picks)
 // INSTANT REPLAY — race state recorded ~30fps from the final turn to the wire
@@ -1011,6 +1015,7 @@ function init(){
     b.classList.add('active');
   }));
   startBtn.addEventListener('click', beginRace);
+  document.getElementById('practiceBtn').addEventListener('click', ()=>{ practiceNext=true; beginRace(); });
   setTimeout(crowdPrepare, 300);
 
   // Nose calibration panel — wires sliders to noseOff and updates display
@@ -1759,7 +1764,7 @@ function setupDeer(deerScene, runClip, idleClip, idx){
   deerLoaded++;
   loadBar.style.width=(deerLoaded/N*100)+'%';
   loadMsg.textContent='Cloning deer… '+deerLoaded+'/9';
-  if(deerLoaded===N){ loadMsg.textContent='Ready!'; startBtn.style.display='block'; document.getElementById('introBtn').style.display='block'; if(/[?&]cal/.test(location.search)) document.getElementById('calBtn').style.display='block'; }   // Calibrate Nose: hidden unless ?cal
+  if(deerLoaded===N){ loadMsg.textContent='Ready!'; startBtn.style.display='block'; document.getElementById('introBtn').style.display='block'; document.getElementById('practiceBtn').style.display='block'; if(/[?&]cal/.test(location.search)) document.getElementById('calBtn').style.display='block'; }   // Calibrate Nose: hidden unless ?cal
 }
 
 
@@ -1804,9 +1809,15 @@ function configureRace(){
     dramaCloser.amp = Math.min(dramaCloser.amp, 0.20); // steady, saving ground
     dramaCloserWins = Math.random() < 0.80;  // 1-in-5: the rally falls a nose short
   }
-  // THE GRINCH — every third race he drops in from above and steals it
-  raceCount++;
-  grinchRace = (raceCount % 3 === 0);
+  // THE GRINCH — he drops in from above and steals it (rules at raceCount above).
+  // A 🎓 practice race doesn't count as a race and never has him.
+  if(practiceNext){
+    grinchRace = false;
+  } else {
+    raceCount++;
+    grinchRace = FORCE_GRINCH || (raceCount >= 2 && !lastWasGrinch && Math.random() < 0.25);
+    lastWasGrinch = grinchRace;
+  }
   if(grinch){
     grinch.group.visible=false; grinch.tag.visible=false;
     grinch.finished=false; grinch.place=0; grinch.progress=0;
@@ -1820,7 +1831,9 @@ function beginRace(){
   // Scene-setter during the gate lineup — also wakes the speech engine, whose
   // first utterance lags (esp. Android), so "And they're off!" lands on the break
   ann.cur=null; ann.pending=null;
-  say(pick(["They're in the gate for the Reindeer Dash!","Nine reindeer, one prize. They're loading up!"]),{force:true,rate:1.15,pitch:1.1});
+  say(practiceNext ? "A practice race! Nine reindeer warming up for the crowd!"
+                   : pick(["They're in the gate for the Reindeer Dash!","Nine reindeer, one prize. They're loading up!"]),{force:true,rate:1.15,pitch:1.1});
+  practiceNext=false;
   overlay.classList.add('off');
   camBar.style.display='flex';
   preRace=true; preRaceTimer=0;
@@ -1865,7 +1878,7 @@ function idxOf(d){ return deerObjs.indexOf(d); }
 
 // Track nose, elves, name tags to current deer/bone positions.
 // Called from updateRace AND during the pre-race gate lineup.
-// ── THE GRINCH ── every third race he drops in from above at the halfway point
+// ── THE GRINCH ── on a Grinch race he drops in from above at the halfway point
 // of the stretch and steals the race. Built from primitives — green fur, the
 // stolen Santa coat and hat.
 function buildGrinch(){
@@ -2965,12 +2978,15 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.24.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.25.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
-      <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">Race Again</button>
+      <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
+      ${raceCount===0?'<button class="bigBtn" id="p2" style="display:block;margin:1rem auto 0;background:linear-gradient(180deg,#fcd34d,#f59e0b);box-shadow:0 6px 0 #92400e">🎓 Practice race</button>':''}
     </div>`;
     overlay.classList.remove('off');
     document.getElementById('s2').addEventListener('click', beginRace);
+    const p2=document.getElementById('p2');
+    if(p2) p2.addEventListener('click', ()=>{ practiceNext=true; beginRace(); });
   });
 }
 
@@ -3112,13 +3128,6 @@ const INTRO_SCRIPT=[
      [S,`Dasher is quick, Vixen is crafty, and Comet goes like, well, a comet. It won't be easy.`] ],
    [ [A,`Santa, any reindeer our viewers should keep an eye on?`],
      [S,`Watch Blitzen in the turns, and never count out Donner. They all want that Golden Carrot.`] ]],
-  // the Grinch rumour — a tease only, never says which race
-  [[ [A,`Santa, there have been reports of a green figure lurking near the course. Any comment?`],
-     [S,`Ahem. We, uh, don't talk about him.`],
-     [E,`Is he here? He's not here. Is he here?`] ],
-   [ [A,`One more thing, Santa. Rumor has it the Grinch was spotted in the parking lot.`],
-     [S,`Ho ho, ho. Let's just say security is on high alert.`],
-     [E,`I'm hiding my candy canes.`] ]],
   // betting tip
   [[ [A,`Any tips for the folks placing bets today?`],
      [S,`Ho ho ho! I know who's been naughty and who's been nice, so bet honestly, and have fun!`] ],

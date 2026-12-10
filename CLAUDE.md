@@ -39,12 +39,18 @@ commit. Pages redeploys in 2–5 min. Other repo files: `scene.gltf`
   it a whisker short
 - Closer is band-exempt during its kick — WITHOUT this, the band drags it
   back after it takes the lead and it gets re-passed (bug fixed in v7.8)
-- **The Grinch:** every 3rd race (raceCount % 3), drops from 42m at the
+- **The Grinch (v8.25.0 rules):** never race 1, never a 🎓 practice race; from
+  race 2 on a 1-in-4 chance per race, never twice in a row (`configureRace`,
+  `lastWasGrinch`). `?grinch=1` forces him into every real race for home
+  testing. Drops from 42m at the
   stretch halfway point, lands ahead of the leader, steals the race
   (2.2× cap, verified 20/20 vs a winning-mode closer). Takes place 1 in
   results, winner cam, and photo finish. Built from primitives in
-  buildGrinch(). NOT bettable in the Derby Day app — his win triggers the
-  betting app's unclaimed-pool refund
+  buildGrinch(). NOT bettable in Who Wins? (Derby Day SMS) — Tom taps
+  "The Grinch won" there and every pool carries over to the next race
+- **🎓 Practice race** button (title card, and after a practice race): same
+  race, never a Grinch, doesn't count toward raceCount. Used for the guests'
+  pretend-money practice round before race 1
 - No-fly zone: no new leaps after 72% race distance — hooves down for
   the drive
 
@@ -182,8 +188,9 @@ Changing STR/TR requires auditing every camera position and camera.far.
   the track in front of the grandstand (`INTRO_SPOT`). Santa/Adam are built
   from primitives (`buildSanta`/`buildReporter`) at race scale (~1.7×) with
   sRGB→linear colours (raw hex reads pastel under the sRGB output).
-- `INTRO_SCRIPT`: 7 segments × 2-7 variants (~1,000 combos), ~85-95s spoken.
-  Grinch is only a RUMOUR — never hint which race (Tom: keep it a surprise).
+- `INTRO_SCRIPT`: 6 segments × 2-7 variants (~1,000 combos), ~85-95s spoken.
+  NO Grinch segment at all since v8.25.0: guests must not hear of him before
+  he lands (Tom, Dec 2026: "no mention anywhere before"). Don't add one back.
 - Voices: Adam en-US, Santa = race caller's en-GB male at pitch .55, Hermey
   en-AU at pitch 1.9 — separate accents because Android has one voice per
   locale. Captions + name supers in an HTML lower-third; a timer fallback
