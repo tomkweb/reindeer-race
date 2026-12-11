@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reindeer Dash v8.26.0</title>
+<title>Reindeer Dash v8.27.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +26,24 @@ canvas{display:block;}
 .t3pos{color:#f4c95d;font-size:.72em;font-weight:800;}
 .t3sw{width:1em;height:1em;border-radius:50%;border:2px solid #fff;flex:none;}
 .t3chip.pop{animation:t3pop .45s ease-out;}
+.t3txt{display:flex;flex-direction:column;line-height:1.05;}
+.t3who{font-size:.5em;font-weight:600;color:#c6d2ec;letter-spacing:0;max-width:14em;overflow:hidden;text-overflow:ellipsis;}
+/* Paddock card (title screens) — live from Who Wins? /tv/race-card */
+#paddock{margin:.2rem auto 1rem;width:min(760px,94vw);text-align:left;}
+#paddock:empty{display:none;}
+.pdHead{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem;
+  font-family:'Luckiest Guy',cursive;color:#f4c95d;font-size:clamp(1rem,2.2vw,1.6rem);letter-spacing:.04em;}
+.pdPill{font-family:'Fredoka',sans-serif;font-weight:800;font-size:.6em;padding:.2em .7em;border-radius:999px;letter-spacing:.06em;color:#fff;}
+.pdPool{margin-left:auto;font-family:'Fredoka',sans-serif;font-weight:700;color:#c6d2ec;font-size:.62em;letter-spacing:0;}
+.pdTbl{width:100%;border-collapse:collapse;background:rgba(13,21,48,.6);border-radius:12px;overflow:hidden;
+  font-size:clamp(.78rem,1.5vw,1.15rem);table-layout:fixed;}
+.pdTbl td{padding:.28em .5em;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pdTbl td.nm{font-weight:800;width:28%;}
+.pdTbl td.od{color:#f4c95d;font-weight:800;width:13%;text-align:right;}
+.pdTbl td.mo{width:11%;text-align:right;color:#fff;}
+.pdTbl td.who{color:#c6d2ec;padding-left:1em;}
+.pdTbl tr.none td{opacity:.45;}
+.pdTbl tr.scr td{text-decoration:line-through;opacity:.35;}
 @keyframes t3pop{0%{transform:scale(1.18);background:rgba(244,201,93,.55);}100%{transform:scale(1);}}
 #timer{top:44px;right:18px;text-align:right;font-size:clamp(.7rem,1.2vw,1rem);color:#c6d2ec;font-variant-numeric:tabular-nums;}
 #pauseBtn{position:fixed;top:40px;right:76px;z-index:6;width:30px;height:30px;border-radius:50%;
@@ -122,10 +140,11 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.26.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.27.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
+    <div id="paddock"></div>
     <div style="display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap">
       <button class="bigBtn" id="introBtn" style="display:none;background:linear-gradient(180deg,#7cc4f0,#3f8fc4);box-shadow:0 6px 0 #1d5a85">🎤 Intro</button>
       <button class="bigBtn" id="startBtn">Start Race</button>
@@ -175,7 +194,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.26.0';
+const VERSION='v8.27.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -434,9 +453,13 @@ function announcerUpdate(){
   if(!F.turn1 && frac>=SEG.turn1-0.02){ F.turn1=true;
     if(say(()=>{ const o=topN(2), ld=o[0]; return pick([`Past the post the first time, ${ld.name} leads them into the turn!`,
       `Into the first turn, and it's ${ld.name} showing the way!`]); },L3)) named(); }
+  // Down the backstretch: ONE roll call through the whole field, front to
+  // back — what real callers do (Dec 2026, Tom: more like TV). ~6s spoken,
+  // so it is the only long line of the race.
   if(!F.back && frac>=SEG.back){ F.back=true;
-    if(say(()=>{ const o=topN(2), ld=o[0]; return pick([`Down the backstretch, ${ld.name} in front!`,
-      `They straighten up on the back side, ${ld.name} leads ${o[1].name}!`]); },L3)) named(); }
+    if(say(()=>{ const o=topN(9).map(d=>d.name);
+      return `Down the backstretch, ${o[0]} leads, ${o[1]} second, ${o[2]} third, then ${o.slice(3,8).join(', ')}, and ${o[8]} last of all.`; },
+      {pri:3,rate:exR+0.05,pitch:exP})){ named(); ann.lastCall=raceTime+4; } }
   if(!raceStats.far && frac>=SEG.far) raceStats.far=topN(9);   // running order at the far turn
   if(!F.far && frac>=SEG.far){ F.far=true;
     if(say(()=>{ const o=topN(2), ld=o[0]; return pick([`Into the far turn, ${ld.name} leads, four furlongs to run!`,
@@ -473,6 +496,19 @@ function announcerUpdate(){
       `${ld.name} goes past ${was}!`, `${ld.name} hits the front!`, `${was} is headed, ${ld.name} leads!`,
       `${ld.name} edges ahead of ${was}!`]),
       {pri:2,rate:exR,pitch:exP,valid:()=>leader()===ld})){ named(); ann.lastLeadT=raceTime; } }
+  }
+  // ── movers: a runner that has made up 3+ places in ~8s and is now in the
+  // first four gets its own call, once per race (Dec 2026) ──
+  if(!ann.rankHist || raceTime<ann.rankT) { ann.rankHist=[]; ann.rankT=0; ann.moverCalled=new Set(); }
+  if(raceTime>=ann.rankT){ ann.rankT=raceTime+1; ann.rankHist.push(ord.slice()); if(ann.rankHist.length>9) ann.rankHist.shift(); }
+  if(frac>SEG.turn1 && frac<0.93 && ann.rankHist.length>=8 && !leadCallDue
+     && !(window.speechSynthesis && speechSynthesis.speaking) && !ann.pending){
+    const old=ann.rankHist[0];
+    const mv=ord.slice(1,4).find(d=>d!==dramaCloser && !ann.moverCalled.has(d) && old.indexOf(d)-ord.indexOf(d)>=3);
+    if(mv){ ann.moverCalled.add(mv); ann.lastCall=raceTime;
+      const pos=['','second','third','fourth'][ord.indexOf(mv)];
+      say(pick([`${mv.name} is on the move, up to ${pos}!`,`Here's ${mv.name}, making up ground, now ${pos}!`,
+        `${mv.name} picking them off, into ${pos}!`]),{pri:2,rate:exR,pitch:exP}); }
   }
   // ── running colour: short roll calls, only when the caller is free ──
   // (held back only while a lead-change call is due, so it gets the floor first)
@@ -1777,7 +1813,7 @@ function setupDeer(deerScene, runClip, idleClip, idx){
   deerLoaded++;
   loadBar.style.width=(deerLoaded/N*100)+'%';
   loadMsg.textContent='Cloning deer… '+deerLoaded+'/9';
-  if(deerLoaded===N){ loadMsg.textContent='Ready!'; startBtn.style.display='block'; document.getElementById('introBtn').style.display='block'; document.getElementById('practiceBtn').style.display='block'; if(/[?&]cal/.test(location.search)) document.getElementById('calBtn').style.display='block'; }   // Calibrate Nose: hidden unless ?cal
+  if(deerLoaded===N){ loadMsg.textContent='Ready!'; startBtn.style.display='block'; document.getElementById('introBtn').style.display='block'; document.getElementById('practiceBtn').style.display='block'; if(/[?&]cal(&|$)/.test(location.search)) document.getElementById('calBtn').style.display='block'; const ls=location.search.match(/[?&]leadsim=(\d+)/); if(ls) setTimeout(()=>runLeadSim(+ls[1]),300); else wwFetch(); }   // Calibrate Nose: hidden unless ?cal
 }
 
 
@@ -1802,7 +1838,7 @@ function configureRace(){
     d.flightProg=-1; d.nextFlight=2.5+Math.random()*4;
     d.base   = 13.6 + Math.random()*0.8; // tight spread — nobody runs away with it
     d.isCloser = false;                // drama closer — assigned below
-    d.surgeF = 0.08 + Math.random()*0.112; // long, slow surges — leaders hold real stints (20% slower since Oct 2026: ~11 lead changes/race, was ~13)
+    d.surgeF = 0.0304 + Math.random()*0.0426; // long, slow surges. Dec 2026 (Tom: more like TV) 0.38x the Oct values: ~5.5 lead changes/race (p10 4, p90 7; was ~11), closer still wins ~80% — measured with ?leadsim=100
     d.surgeP = Math.random()*Math.PI*2;
     d.amp    = 0.08 + Math.random()*0.07;  // surge size — barely moves the lead-change count; surgeF does
     d.speed  = d.base;
@@ -1839,7 +1875,35 @@ function configureRace(){
   }
   replayFrames=[]; replayRec=false; replayActive=false; replayT=0; lastRecT=-1;
 }
+// ── ?leadsim=N (dev only) ── runs N silent races flat out (no Grinch, no
+// sound) and reports lead changes held >=1s, closer win rate and how often the
+// leader at the far turn wins, in #simOut + the console. Used to tune surgeF.
+function runLeadSim(n){
+  ann.on=false; const out=[]; let closerW=0, farW=0; const wallT=performance.now();
+  for(let r=0;r<n;r++){
+    practiceNext=true; configureRace(); racing=true; preRace=false;
+    let cur=null, since=0, conf=null, changes=0, farLd=null, guard=0;
+    while(!finishedAll && guard++<20000){
+      updateRace(1/60);
+      const ld=leader(), fr=(ld.progress-P_GATE)/1.25;
+      if(ld!==cur){ cur=ld; since=raceTime; }
+      if(raceTime-since>=1 && cur!==conf && finishCounter===0){ if(conf) changes++; conf=cur; }
+      if(!farLd && fr>=SEG.far) farLd=ld;
+    }
+    racing=false; photoQueue=[];
+    const w=raceWinner(); out.push(changes);
+    if(w===dramaCloser) closerW++; if(w===farLd) farW++;
+  }
+  out.sort((a,b)=>a-b);
+  const mean=out.reduce((a,b)=>a+b,0)/n;
+  const txt=`leadsim n=${n} lead changes mean=${mean.toFixed(2)} median=${out[n>>1]} p10=${out[Math.floor(n*.1)]} p90=${out[Math.floor(n*.9)]} closerWins=${(closerW/n*100).toFixed(0)}% farTurnLeaderWins=${(farW/n*100).toFixed(0)}% (${((performance.now()-wallT)/1000).toFixed(0)}s)`;
+  console.log(txt);
+  const el=document.createElement('div'); el.id='simOut'; el.textContent=txt;
+  el.style.cssText='position:fixed;top:0;left:0;z-index:99;background:#000;color:#0f0;padding:6px;font:12px monospace';
+  document.body.appendChild(el);
+}
 function beginRace(){
+  wwFetch();          // latest bets for the top-3 strip's names
   crowdInit();
   configureRace();
   // Scene-setter during the gate lineup — also wakes the speech engine, whose
@@ -2070,32 +2134,40 @@ function updateGrinch(dt){
     const toLine=(P_FINISH-grinch.progress)*CIRC;
     if(toLine<20) grinchLaughPose(raceTime); else grinchLaughReset();
     grinch.tag.position.set(gp.x, grinch.dropY + 4.0, gp.z);
-    sizeTag(grinch.tag, tagsByRank() ? 'big' : undefined);
+    { const gr=top3.shown.indexOf(grinch), on=tagsByRank()&&gr>=0;
+      setTagKind(grinch.tag, on ? gr : 'full'); sizeTag(grinch.tag, on ? 'big' : undefined); }
   }
 }
 
 // Name tag: a pill trimmed to the name's width (short names get short pills).
 // Canvas-sprite, always faces camera; sized each frame by sizeTag().
-function makeTag(text, bg, fg){
+// rank: 0/1/2 draws a place badge (dark disc, gold 1/2/3) at the left of the
+// pill — used for the top 3 during the race (Dec 2026, Tom)
+function tagTexture(text, bg, fg, rank){
   const cv=document.createElement('canvas'); cv.height=96;
   let c=cv.getContext('2d'); const font='bold 60px sans-serif';
   c.font=font;
-  cv.width=Math.max(160, Math.ceil(c.measureText(text).width)+56);
+  const badge = rank==null ? 0 : 84;
+  cv.width=Math.max(160, Math.ceil(c.measureText(text).width)+56+badge);
   c=cv.getContext('2d');   // resizing the canvas resets its state
   c.fillStyle=bg; c.beginPath(); c.roundRect(4,4,cv.width-8,cv.height-8,40); c.fill();
+  if(badge){
+    c.fillStyle='#141a2c'; c.beginPath(); c.arc(48,48,38,0,Math.PI*2); c.fill();
+    c.fillStyle='#f4c95d'; c.font='bold 58px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText(String(rank+1), 48, 51);
+  }
   c.fillStyle=fg; c.font=font; c.textAlign='center'; c.textBaseline='middle';
-  c.fillText(text, cv.width/2, cv.height/2+3);
-  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:srgbTex(new THREE.CanvasTexture(cv)),toneMapped:false,depthTest:false,transparent:true,opacity:.95}));
-  tag.userData.aspect=cv.width/cv.height;
-  tag.userData.full={map:tag.material.map, aspect:tag.userData.aspect};
-  // Small silk-coloured dot (white rim) shown instead of the name pill for
-  // runners outside the top 3 during the race (Dec 2026) — see setTagDot()
-  const dv=document.createElement('canvas'); dv.width=dv.height=64;
-  const dc=dv.getContext('2d');
-  dc.fillStyle='#fff'; dc.beginPath(); dc.arc(32,32,30,0,Math.PI*2); dc.fill();
-  dc.fillStyle=bg;     dc.beginPath(); dc.arc(32,32,23,0,Math.PI*2); dc.fill();
-  tag.userData.dot={map:srgbTex(new THREE.CanvasTexture(dv)), aspect:1};
-  tag.userData.isDot=false;
+  c.fillText(text, (cv.width+badge)/2, cv.height/2+3);
+  return {map:srgbTex(new THREE.CanvasTexture(cv)), aspect:cv.width/cv.height};
+}
+function makeTag(text, bg, fg){
+  const full=tagTexture(text,bg,fg,null);
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:full.map,toneMapped:false,depthTest:false,transparent:true,opacity:.95}));
+  tag.userData.aspect=full.aspect;
+  tag.userData.full=full;
+  tag.userData.spec=[text,bg,fg];
+  tag.userData.ranked=[];        // place-badge versions, built on first use
+  tag.userData.kind='full';
   tag.scale.set(tag.userData.aspect, 1, 1);
   tag.layers.set(1);            // overlay layer: drawn after post FX (camera sees layers 0+1)
   scene.add(tag);
@@ -2105,27 +2177,87 @@ function makeTag(text, bg, fg){
 // stay small in close shots instead of filling the frame; capped at 0.9m tall
 // so wide shots don't get billboards. Blimp keeps its big overhead tags.
 // Dec 2026 (Tom: the race was hard to follow): during the race the top 3 get
-// BIG tags (~5.5% of frame, up to 1.5m) and everyone else shrinks to a dot.
+// BIG tags (~5.5% of frame, up to 1.5m) with a place number; everyone else's
+// tag is hidden (a small dot was tried first — Tom: remove the dots).
 function sizeTag(tag, kind){
   let h;
-  if(activeCam==='blimp') h = kind==='big' ? 7 : kind==='dot' ? 2.2 : 3.75;
+  if(activeCam==='blimp') h = kind==='big' ? 7 : 3.75;
   else {
     const dist=camera.position.distanceTo(tag.position);
-    const k = kind==='big' ? 0.055 : kind==='dot' ? 0.02 : 0.035;
-    const lo= kind==='big' ? 0.5   : kind==='dot' ? 0.22 : 0.35;
-    const hi= kind==='big' ? 1.5   : kind==='dot' ? 0.5  : 0.9;
+    const k = kind==='big' ? 0.055 : 0.035;
+    const lo= kind==='big' ? 0.5   : 0.35;
+    const hi= kind==='big' ? 1.5   : 0.9;
     h=k*2*dist*Math.tan(camera.fov*Math.PI/360);
     h=Math.max(lo, Math.min(hi, h));
   }
   tag.scale.set(h*tag.userData.aspect, h, 1);
   return h;
 }
-function setTagDot(tag, dot){
-  if(!tag.userData.dot || tag.userData.isDot===dot) return;
-  const s=dot?tag.userData.dot:tag.userData.full;
-  tag.material.map=s.map; tag.material.needsUpdate=true;
-  tag.userData.aspect=s.aspect; tag.userData.isDot=dot;
+// kind: 'full' (plain name pill), 0/1/2 (pill with place badge), 'hidden'.
+// Hidden = fully transparent, so the intro/replay code that toggles
+// tag.visible keeps working untouched.
+function setTagKind(tag, kind){
+  const u=tag.userData;
+  if(!u.full || u.kind===kind) return;
+  u.kind=kind;
+  if(kind==='hidden'){ tag.material.opacity=0; return; }
+  tag.material.opacity=.95;
+  let t=u.full;
+  if(kind!=='full') t = u.ranked[kind] || (u.ranked[kind]=tagTexture(u.spec[0],u.spec[1],u.spec[2],kind));
+  tag.material.map=t.map; tag.material.needsUpdate=true; u.aspect=t.aspect;
 }
+
+// ── WHO WINS? LINK (Dec 2026) ── the betting app's public /tv/race-card:
+// odds, money and bettors per runner, betting open/closed. Shown on the
+// paddock card (title screens) and under the names in the top-3 strip.
+// ?ww=<base url> points at another server, ?ww=off turns it off. Any failure
+// just hides it — the game never depends on the betting app.
+const WW_URL=(()=>{ const m=location.search.match(/[?&]ww=([^&]+)/);
+  if(m) return m[1]==='off' ? '' : decodeURIComponent(m[1]).replace(/\/+$/,'');
+  return 'https://tomkderby.pythonanywhere.com'; })();
+let wwCard=null, wwBusy=false;
+function wwFetch(){
+  if(!WW_URL || wwBusy) return Promise.resolve(wwCard);
+  wwBusy=true;
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),5000);
+  return fetch(WW_URL+'/tv/race-card?cb='+Date.now(),{signal:ctl.signal,cache:'no-store'})
+    .then(r=>r.ok?r.json():null)
+    .then(j=>{
+      // Only trust it when its runners are OUR reindeer (Derby mode has horses)
+      if(j && Array.isArray(j.runners) && j.runners.filter(r=>NAMES.includes(r.name)).length>=5){
+        j.byName={}; j.runners.forEach(r=>j.byName[r.name]=r); wwCard=j;
+      } else wwCard=null;
+      renderPaddock(); return wwCard;
+    })
+    .catch(()=>wwCard)
+    .finally(()=>{ clearTimeout(to); wwBusy=false; });
+}
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function whoList(name, max){
+  const r=wwCard && wwCard.byName[name]; if(!r || !r.bettors.length) return '';
+  const b=r.bettors; return b.slice(0,max).join(', ')+(b.length>max?` +${b.length-max}`:'');
+}
+function whoLine(name){ const t=whoList(name,3); return t ? `<span class="t3who">${escH(t)}</span>` : ''; }
+function renderPaddock(){
+  const el=document.getElementById('paddock'); if(!el) return;
+  if(!wwCard){ el.innerHTML=''; return; }
+  const c=wwCard;
+  const pill = c.practice ? '<span class="pdPill" style="background:#d97706">PRACTICE ROUND</span>'
+    : c.locked ? '<span class="pdPill" style="background:#c62828">BETTING CLOSED</span>'
+    : '<span class="pdPill" style="background:#2e7d32">BETTING OPEN</span>';
+  const pool=`Pool $${c.pool}${c.carry>0?` + $${c.carry} carried over`:''} · ${c.bettor_count} betting`;
+  const rows=NAMES.map((n,i)=>{ const r=c.byName[n]||{total:0,bettors:[],odds:'',scratched:false};
+    const cls=r.scratched?'scr':(r.total>0?'':'none');
+    return `<tr class="${cls}"><td class="nm"><span class="t3sw" style="display:inline-block;vertical-align:-.12em;margin-right:.45em;background:${SILKS[i]}"></span>${n}</td>`+
+      `<td class="od">${r.total>0&&r.odds?escH(r.odds):'—'}</td><td class="mo">${r.total>0?'$'+r.total:''}</td>`+
+      `<td class="who">${escH(whoList(n,6))}</td></tr>`; }).join('');
+  el.innerHTML=`<div class="pdHead">🦌 The Paddock${c.race_no?` · Race ${c.race_no}`:''} ${pill}<span class="pdPool">${pool}</span></div>`+
+    `<table class="pdTbl">${rows}</table>`;
+}
+// Keep the paddock fresh while a title screen is up (every 8s)
+setInterval(()=>{
+  if(document.getElementById('paddock') && !overlay.classList.contains('off') && !racing && !preRace && !intro.active) wwFetch();
+}, 8000);
 
 // ── TOP-3 STRIP (Dec 2026) ── broadcast-style running order, bottom of screen.
 // Order changes must hold TOP3_HOLD seconds before the strip (and the big
@@ -2160,7 +2292,8 @@ function top3Commit(list){
     const isG=(o===grinch), c=isG?'#2f9e44':SILKS[NAMES.indexOf(o.name)];
     const moved=old[i]!==o ? ' pop' : '';
     return `<div class="t3chip${moved}"><span class="t3pos">${ord[i]}</span>`+
-      `<span class="t3sw" style="background:${c}"></span><span class="t3nm">${o.name.toUpperCase()}</span></div>`;
+      `<span class="t3sw" style="background:${c}"></span><span class="t3txt"><span class="t3nm">${o.name.toUpperCase()}</span>`+
+      (isG ? '' : whoLine(o.name))+`</span></div>`;
   }).join('');
   el.style.display='flex';
 }
@@ -2204,14 +2337,14 @@ function trackAttachments(){
       const row=idxOf(d)%3;
       const rk = byRank ? top3.shown.indexOf(d) : -1;
       if(byRank){
-        // Top 3: big pills stacked by running order (leader lowest) so they
-        // never sit on each other; the rest: a small dot just above the elf
-        setTagDot(d.tag, rk<0);
+        // Top 3: big pills with their place number (unstackTop3 keeps them
+        // apart on screen); the other six have no tag at all
+        setTagKind(d.tag, rk<0 ? 'hidden' : rk);
         d.tag.position.set(d.group.position.x, d.group.position.y+4.6, d.group.position.z);
-        const h=sizeTag(d.tag, rk<0?'dot':'big');
-        d.tag.position.y=d.group.position.y+(rk<0 ? 4.0+h/2 : 4.3+h/2);
+        const h=sizeTag(d.tag, 'big');
+        d.tag.position.y=d.group.position.y+4.3+h/2;
       } else {
-        setTagDot(d.tag, false);
+        setTagKind(d.tag, 'full');
         // In blimp mode tags float much higher so they're visible above the oval
         let tagH = (activeCam==='blimp') ? 12+row*3 : 4.9+row*0.95;
         if(stretchRank && activeCam!=='blimp') tagH = 4.2 + stretchRank.get(d)*0.85;
@@ -2794,21 +2927,20 @@ function directCamera(dt){
     } else if(prog<0.70 && backMid){
       autoPick='across';               // mid-backstretch — across the infield to the stand
     } else if(prog<0.70){
-      // Backstretch — cut between crane, telephoto, and one blimp look
+      // Backstretch — long holds like a TV pan shot (Dec 2026, Tom: more like
+      // TV; was a cut every 4-6s): telephoto pan, then crane or the blimp
       autoCutTimer-=dt;
       if(autoCutTimer<=0 || (autoPick!=='crane'&&autoPick!=='telephoto'&&autoPick!=='blimp')){
-        const pool=['crane','telephoto','crane','blimp','crane'];
-        let pick; do{pick=pool[Math.floor(Math.random()*pool.length)];}while(pick===autoPick);
-        autoPick=pick; autoCutTimer=4+Math.random()*2;
+        const pool = autoPick==='telephoto' ? ['crane','blimp'] : ['telephoto'];
+        autoPick=pool[Math.floor(Math.random()*pool.length)]; autoCutTimer=9+Math.random()*3;
       }
     } else if(home===null){
       autoPick='headon_low';           // far turn — field turns for home
-    } else if(home>230){
-      autoPick='railcam'; railCam.want=255;   // entering the stretch — infield rail cam
-    } else if(home>185){
-      autoPick='wire';                 // stretch run — zoom tracks the late surge
     } else if(home>105){
-      autoPick='railcam'; railCam.want=140;   // halfway — infield rail cam again
+      // Stretch run: ONE wire-cam shot from the turn until halfway (zoom
+      // tracks the late surge), then side-on to the line — a single cut, like
+      // TV (Dec 2026; replaces v8.24's rail cam / wire / rail cam sequence)
+      autoPick='wire';
     } else {
       autoPick='grandstand';           // side-on through the finish
     }
@@ -3100,13 +3232,15 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.26.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.27.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
+      <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
       ${raceCount===0?'<button class="bigBtn" id="p2" style="display:block;margin:1rem auto 0;background:linear-gradient(180deg,#fcd34d,#f59e0b);box-shadow:0 6px 0 #92400e">🎓 Practice race</button>':''}
     </div>`;
     overlay.classList.remove('off');
     document.getElementById('s2').addEventListener('click', beginRace);
+    renderPaddock(); wwFetch();
     const p2=document.getElementById('p2');
     if(p2) p2.addEventListener('click', ()=>{ practiceNext=true; beginRace(); });
   });
@@ -3539,7 +3673,7 @@ function startShow(kind){
   intro.light=[hemiLight.intensity, sunLight.intensity];
   hemiLight.intensity*=0.6; sunLight.intensity*=0.65;
   intro.santa.visible=intro.adam.visible=true;
-  deerObjs.forEach(d=>{ if(d&&d.tag){ d.tag.visible=false; setTagDot(d.tag,false); } });
+  deerObjs.forEach(d=>{ if(d&&d.tag){ d.tag.visible=false; setTagKind(d.tag,'full'); } });
   top3Hide();
   overlay.classList.add('off'); camBar.style.display='none';
   leaderEl.style.visibility=timerEl.style.visibility='hidden';

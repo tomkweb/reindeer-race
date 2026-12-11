@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.26.0 (version string appears in exactly 4 places —
+- **Current version:** v8.27.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -25,11 +25,15 @@ commit. Pages redeploys in 2–5 min. Other repo files: `scene.gltf`
 
 ## Race drama system (the heart of it)
 - Base speeds tightly banded (13.6–14.4) + sinusoidal surges → lead
-  changes. Measured (v8.18.2, Node mirror of updateRace, 600 races): ~11
-  lead changes/race that last ≥1s (Tom asked for "a little" fewer than the
-  previous ~13). The lever is surge FREQUENCY (`surgeF` 0.08–0.19); surge
-  amplitude and the per-frame ±1.5% noise barely change the count. Closer
-  still wins ~80%. Headless Chrome is too slow for multi-race stats — use
+  changes. v8.27.0 (Tom: "more like TV"; a real Derby has 1-4): `surgeF`
+  0.030–0.073 gives ~5.5 lead changes/race held ≥1s (p10 4, p90 7), closer
+  still wins ~80%. History: ~13 → ~11 (v8.18.2, `surgeF` 0.08–0.19) → ~5.5.
+  The lever is surge FREQUENCY; surge amplitude and the per-frame ±1.5% noise
+  barely change the count.
+- **Measure in the real page:** `?leadsim=100` runs 100 silent races flat out
+  (no Grinch, no sound, ~1.2s/race) and prints mean/median/p10/p90 lead
+  changes, closer win % and far-turn-leader win % in a green box (#simOut) +
+  console. Drive it with Playwright (see Top-3 section). Headless Chrome is too slow for multi-race stats — use
   the Node mirror (scratchpad `leadsim.js` pattern)
 - Camera buttons (Auto, Gate, Side…) are HIDDEN since v8.25.1 (Tom); `?cams` in the URL shows them
 - Rubber-band compresses the pack (front eased, back helped, ±15% cap)
@@ -113,9 +117,11 @@ button (speech without a user gesture fails `not-allowed`).
 ## Camera system (broadcast structure)
 gate head-on (2s hold) → wire cam, then infield rail cam, on the first pass (frames whole pack, real lens
 optics: FOV = 2·atan(halfWidth/dist)) → grandstand through turn 1 →
-backstretch crane/telephoto/blimp cuts every 4–6s → head-on far turn →
-wire cam with surge-adaptive zoom (blends aim toward the charging closer)
-→ grandstand side view for the final half to the line.
+backstretch long holds (9–12s each: telephoto pan, then crane or blimp; was
+a cut every 4–6s until v8.27.0) → head-on far turn → ONE wire-cam shot from
+the turn for home to halfway (surge-adaptive zoom, blends aim toward the
+charging closer) → grandstand side view to the line. One cut in the stretch,
+like TV (v8.27.0, Tom: more like TV).
 - Blimp tracks the pack from 175m, up-vector rolled (1,0,0) for portrait;
   blimp tags enlarge via `activeCam` (NOT camMode — activeCam resolves
   auto-director picks)
@@ -149,10 +155,10 @@ wire cam with surge-adaptive zoom (blends aim toward the charging closer)
   fence posts, ahead of the leader, skipping spots inside an infield tree
   (`INFIELD_TREES`), ≥25m from the line (stand end wall); pans as the field
   passes, hard-cuts to a new spot once the leaders are 30m past (first pass,
-  prog 0.11-0.20). FINAL STRETCH (v8.24, Tom's exact ask) is driven by the
-  leader's z on the homestretch, not prog: rail cam fixed at z≈255 as they
-  enter (z>230) → wire (230-185) → rail cam fixed at z≈140 at halfway
-  (185-105) → grandstand side-on through the finish (z<105).
+  prog 0.11-0.20). FINAL STRETCH is driven by the leader's z on the
+  homestretch, not prog: wire (z>105) → grandstand side-on through the
+  finish (z<105). v8.24's rail cam (z≈255) / wire / rail cam (z≈140)
+  sequence was replaced in v8.27.0 when Tom asked for "more like TV".
 - Across the infield (`across`, v8.24): MID-BACKSTRETCH (leader x=-TR, z
   100-230) — fixed long lens 120m out behind the backstretch at y=6, z=165,
   panning with the field; the grandstand across the infield is compressed
@@ -167,7 +173,7 @@ wire cam with surge-adaptive zoom (blends aim toward the charging closer)
   snapped so nose touches the line, forced portrait 480×854 render,
   fenceGroup + finishPoles hidden during the one-frame capture
 
-## Top-3 strip + tags by position (v8.26.0)
+## Top-3 strip + tags by position (v8.26.0, v8.27.0)
 Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
 - `#top3` strip at the bottom: 1st/2nd/3rd chips (silk swatch + name), like a
   TV position tracker. Replaces the old top-right "LEADER" text (`#leader` is
@@ -176,14 +182,45 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   Grinch is included (green chip). Shown from 2s after the break through the
   winner cam; hidden by `configureRace`, `showResults` and the interviews.
 - While racing (after 3s) the top 3 get BIG tags (`sizeTag(tag,'big')`: 5.5%
-  of frame, 0.5-1.5m; blimp 7m) and everyone else becomes a small silk dot
-  (`setTagDot` swaps the sprite's texture; `'dot'` size). Gate line-up,
-  interviews and replays show all name pills as before.
+  of frame, 0.5-1.5m; blimp 7m) with a place badge (dark disc, gold 1/2/3,
+  `tagTexture(...,rank)`, built on first use) and the other six have NO tag
+  (v8.27.0, Tom: remove the dots; v8.26.0 had small silk dots).
+  `setTagKind(tag, 'full'|0|1|2|'hidden')`; hidden = opacity 0, so the
+  intro/replay code toggling `tag.visible` is untouched. Gate line-up,
+  interviews and replays show all plain name pills.
+- Each strip chip shows the bettors on that runner under its name (from
+  Who Wins?, below).
 - `unstackTop3()` lifts the pills along the camera's screen-up until they
   don't overlap. World-height stacking failed from the crane/blimp (looking
   down, "up" barely moves on screen).
 - Verified with Playwright driving real Chrome off-screen (headed, so rAF runs
   at full speed): `.venv` python from Derby Day SMS + `python -m http.server`.
+
+## Who Wins? link — paddock card + bettors (v8.27.0)
+- The game fetches the betting app's public `GET /tv/race-card` (Who Wins?
+  v1.6.0, CORS `*`): per runner odds, money, bettors' short names; race_no,
+  locked, practice, carry, pool. Default server
+  `https://tomkderby.pythonanywhere.com`; `?ww=<base url>` points elsewhere
+  (local test: `?ww=http%3A%2F%2F127.0.0.1%3A5055`), `?ww=off` disables.
+- Fetched on load, every 8s while a title screen is up, and at Start Race
+  (snapshot for the strip). Any failure, or runners that aren't our reindeer
+  (Derby mode), just hides it: the game never depends on the betting app.
+- **Paddock card** (`#paddock`, `renderPaddock()`): on the first title screen
+  and the "Race Again" screen, above the buttons: Race N, BETTING OPEN /
+  CLOSED / PRACTICE ROUND pill, pool (+ carried over), then the 9 runners in
+  post order with silk, odds, $ and bettors. No Grinch mention anywhere — the
+  server never sends one either.
+- Local test rig: run Who Wins with `DB_PATH=<scratch db>
+  BETTING_LOCK_MODE=manual` and `app.run(port=5055)` from `callback_listener`,
+  seeded with fake bettors; never point tests at the live app's data.
+
+## Announcer additions (v8.27.0, more like TV)
+- Backstretch landmark = ONE roll call through the whole field, front to back
+  ("...and Rudolph last of all"), as real callers do. Colour calls pause ~7s
+  after it.
+- Movers: a runner (not the closer, which has its own call) that has made up
+  3+ places in ~8s and is now 2nd-4th gets one "on the move" call per race
+  (`ann.rankHist` sampled each second).
 
 ## Track & geometry
 STR=320, TR=120, CIRC≈1394m (race 1.25 laps ≈ 1742m; first homestretch
@@ -196,7 +233,7 @@ Changing STR/TR requires auditing every camera position and camera.far.
 
 ## Pre-race interview — Intro button (v8.17.0)
 - Title screen: 🎤 Intro · Start Race. 🔴 Calibrate Nose is HIDDEN (v8.18.6)
-  unless the URL has `?cal` (code kept — it was needed again once). Calibration was
+  unless the URL has `?cal` (a stray backspace byte in that check meant `?cal` never worked until v8.27.0; code kept — it was needed again once). Calibration was
   removed in v8.17.0 and RESTORED in v8.17.1 — seeing Rudolph up close in the
   interview showed the nose needs re-tuning. Tom reads x/y/z off the panel
   ("Tell Claude: …") and the values get baked into `noseOff`. Current:
