@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.28.0 (version string appears in exactly 4 places —
+- **Current version:** v8.29.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -202,6 +202,17 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
 - `unstackTop3()` lifts the pills along the camera's screen-up until they
   don't overlap. World-height stacking failed from the crane/blimp (looking
   down, "up" barely moves on screen).
+- **Steady tags (v8.29.0, Tom: the up-and-down was distracting):** fixed
+  order — near each other they stack 1 on top, 2, 3 (a leaderboard, built
+  bottom-up); "near" has a 40%-width margin so pills don't flip in and out of
+  the stack; the lift (`userData.liftPx`) glides (~0.15s), but SNAPS on a
+  camera cut; capped at 2.3 pill heights; pills off the frame's side or within
+  6m of the lens (the rail cam) are left out. Tag height follows leaps with a
+  soft ~0.35s float (`d.tagY`) instead of riding every bounce.
+- Measure with `?tagtrace` (records each place's pill screen-y per frame in
+  `window.__tagTrace`). v8.28 → v8.29 over two races each: jumps ≥8px per
+  1000 frames 20.5 → 14.2 (grandstand 4.5 → 1.8, telephoto 21 → 11, wire
+  10 → 4); most of the rest is camera motion (rail cam).
 - Verified with Playwright driving real Chrome off-screen (headed, so rAF runs
   at full speed): `.venv` python from Derby Day SMS + `python -m http.server`.
 
