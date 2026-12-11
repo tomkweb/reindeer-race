@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.24.0 (version string appears in exactly 4 places —
+- **Current version:** v8.25.1 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -31,6 +31,7 @@ commit. Pages redeploys in 2–5 min. Other repo files: `scene.gltf`
   amplitude and the per-frame ±1.5% noise barely change the count. Closer
   still wins ~80%. Headless Chrome is too slow for multi-race stats — use
   the Node mirror (scratchpad `leadsim.js` pattern)
+- Camera buttons (Auto, Gate, Side…) are HIDDEN since v8.25.1 (Tom); `?cams` in the URL shows them
 - Rubber-band compresses the pack (front eased, back helped, ±15% cap)
 - **The closer:** one random deer per race sits 7th–9th through 70%, then
   runs a gap-aware kick (speed computed per frame from what's needed to
