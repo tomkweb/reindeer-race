@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.30.0 (version string appears in exactly 4 places —
+- **Current version:** v8.31.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -189,9 +189,18 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   always on) with a see-through SVG wedge in the silk colour from each pill
   down to its deer (gradient .55 → .12, faint dark outline for white/yellow;
   NASCAR / replay "tag wedge" look — Tom picked it over thin lines).
-  - Left→right order = where the deer are ON SCREEN, not by place, so the
-    wedges never cross. Order only flips when two deer are 30px the other way
-    round (`tagRow.order`), so nose-to-nose runners don't keep swapping.
+  - **Order rule (v8.31.0, Tom, worked out from his screenshots): always
+    place order, with 1st on the side of the screen the field is RUNNING
+    TOWARD** — running right → 3 2 1, running left → 1 2 3; wedges may cross
+    (Tom: fine). Direction = the leader's motion on screen (`trackPos` ~11m
+    ahead, needs >8px); head-on shots fall back to which side the leader is on
+    vs 3rd. Flips at once within 0.4s of a camera cut (the new camera settles
+    a frame late), otherwise only after 1.2s; pills glide through each other
+    for 0.5s after a flip. ~6 order changes/race, almost all at cuts.
+    (v8.30 ordered by on-screen position instead — Tom wanted place order.)
+  - **v8.31.0 bug fix:** a pill re-entering the top 3 was measured while
+    `display:none` (0x0), so it sat one pill-height low and broke the
+    spacing. It's now measured visible, and re-measured if ever 0.
   - Row height: bottom 18px above the highest of the 3 hats AT GROUND level
     (leaps ignored — they'd bring the bounce back; no leaps after 72%). Moves
     up fast, down slowly past a 24px dead band; top ≥ 64px (shot label /

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reindeer Dash v8.30.0</title>
+<title>Reindeer Dash v8.31.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -152,7 +152,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.30.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.31.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -206,7 +206,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.30.0';
+const VERSION='v8.31.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -2384,13 +2384,13 @@ function trackAttachments(){
 // steady row of HTML pills (place badge, name, up to 2 bettors), each joined
 // to its reindeer by a see-through wedge in its silk colour — the NASCAR /
 // instant-replay "tag wedge" look.
-// - Order left→right = where the deer are ON SCREEN (not by place), so the
-//   wedges never cross; the ①②③ badges carry the places.
+// - Order: always by place, leader on the side the field is running toward
+//   (see "Sideways ORDER" below).
 // - Row height: just above the highest of the three (hats included, on the
 //   ground — leaps ignored). It moves UP at once when a deer would touch it
 //   and settles DOWN slowly (only past a 24px dead band).
 // - Sideways: each pill glides toward its deer; neighbours are pushed apart.
-const tagRow={el:null, svg:null, pills:new Map(), bottom:null, last:0, order:[]};
+const tagRow={el:null, svg:null, pills:new Map(), bottom:null, last:0, dir:0, cand:0, candT:0, cam:'', flipT:0};
 function tagRowInit(){
   if(tagRow.el) return;
   const el=document.createElement('div'); el.id='tagRow';
@@ -2420,7 +2420,7 @@ function tagRowPill(o){
 const _trV=new THREE.Vector3();
 function tagRowUpdate(on){
   tagRowInit();
-  if(!on){ if(tagRow.el.style.display!=='none'){ tagRow.el.style.display='none'; tagRow.bottom=null; tagRow.order=[];
+  if(!on){ if(tagRow.el.style.display!=='none'){ tagRow.el.style.display='none'; tagRow.bottom=null; tagRow.dir=0; tagRow.cand=0;
     tagRow.pills.forEach(p=>p.x=null); } return; }
   tagRow.el.style.display='block';
   const now=performance.now(), dt=Math.min(0.1,(now-(tagRow.last||now))/1000); tagRow.last=now;
@@ -2442,9 +2442,11 @@ function tagRowUpdate(on){
       p.div.style.background=bg; p.div.style.color=fg;
       p.div.innerHTML=`<span class="trBadge">${i+1}</span><span class="trTxt"><span class="trName">${escH(o.name)}</span>`+
         (who?`<span class="trWho">${escH(who)}</span>`:'')+`</span>`;
+      p.div.style.display='flex';            // measure VISIBLE: hidden = 0x0 (v8.31 fix)
       p.w=p.div.offsetWidth; p.h=p.div.offsetHeight;
       p.grad.querySelectorAll('stop').forEach(st=>st.setAttribute('stop-color',bg));
     }
+    if(!p.w || !p.h){ p.div.style.display='flex'; p.w=p.div.offsetWidth; p.h=p.div.offsetHeight; }
     const vis=_trV.z<1, sx=(_trV.x*.5+.5)*W, sy=(-_trV.y*.5+.5)*H;
     // The ROW's height ignores leaps (they'd lift the row and bring the
     // bounce back): it clears where the deer run on the ground; the wedge
@@ -2465,15 +2467,38 @@ function tagRowUpdate(on){
   else if(want<tagRow.bottom) tagRow.bottom+=(want-tagRow.bottom)*(1-Math.exp(-dt*14));   // up: fast
   else if(want>tagRow.bottom+24) tagRow.bottom+=(want-24-tagRow.bottom)*(1-Math.exp(-dt*0.9)); // down: slow
   const bottom=tagRow.bottom, top=bottom-rowH;
-  // Sideways: order by where the deer are on screen — but keep the previous
-  // order unless two deer are clearly (30px) the other way round, so nose-
-  // to-nose runners don't make the pills keep swapping
-  const prev=tagRow.order;
-  live.sort((a,b)=>{ const ia=prev.indexOf(a.o), ib=prev.indexOf(b.o);
-    return (ia<0||ib<0) ? a.sx-b.sx : ia-ib; });
-  for(let pass=0; pass<3; pass++) for(let i=1;i<live.length;i++)
-    if(live[i].sx < live[i-1].sx-30){ const t=live[i]; live[i]=live[i-1]; live[i-1]=t; }
-  tagRow.order=live.map(it=>it.o);
+  // Sideways ORDER (Tom, v8.31 — from his screenshots): always place order,
+  // with 1st on the side of the screen the field is RUNNING TOWARD: running
+  // right -> 3 2 1, running left -> 1 2 3. Wedges may cross (Tom: fine).
+  // Direction = the leader's motion on screen (a point ~5m ahead on the
+  // track); head-on shots, where that's unclear, use which side the leader
+  // is on vs 3rd. A new direction must hold 1.2s, except just after a cut.
+  // "cut" = within 0.4s of a camera change (the new camera only settles on
+  // the frame after the change is seen); mid-shot flips need 1.2s
+  if(activeCam!==tagRow.cam){ tagRow.cam=activeCam; tagRow.cutT=0.4; }
+  tagRow.cutT=Math.max(0,(tagRow.cutT||0)-dt);
+  const ldr=top3.shown[0], cut=tagRow.cutT>0;
+  let dirWant=0;
+  if(ldr){
+    const lg=ldr.group.position;
+    _trV.set(lg.x,0,lg.z).project(camera); const x0=(_trV.x*.5+.5)*W, z0=_trV.z;
+    const ap=trackPos(ldr.progress+0.008, 0);           // ~11m ahead
+    _trV.set(ap.x,0,ap.z).project(camera); const x1=(_trV.x*.5+.5)*W;
+    if(z0<1 && _trV.z<1 && Math.abs(x1-x0)>8) dirWant=Math.sign(x1-x0);
+    else {
+      const a=live.find(it=>it.o===top3.shown[0]), b=live.find(it=>it.o===top3.shown[top3.shown.length-1]);
+      if(a && b && Math.abs(a.sx-b.sx)>20) dirWant=Math.sign(a.sx-b.sx);
+    }
+  }
+  if(dirWant && dirWant!==tagRow.dir){
+    if(cut || !tagRow.dir){ tagRow.dir=dirWant; tagRow.flipT=cut?0:0.5; }
+    else if(dirWant===tagRow.cand){ tagRow.candT+=dt; if(tagRow.candT>=1.2){ tagRow.dir=dirWant; tagRow.flipT=0.5; } }
+    else { tagRow.cand=dirWant; tagRow.candT=0; }
+  } else { tagRow.cand=0; tagRow.candT=0; }
+  if(!tagRow.dir) tagRow.dir=-1;                       // default: 1 2 3 left to right
+  live.sort((a,b)=>top3.shown.indexOf(a.o)-top3.shown.indexOf(b.o));
+  if(tagRow.dir>0) live.reverse();                      // running right: 1st on the right
+  tagRow.flipT=Math.max(0,tagRow.flipT-dt);
   const gap=10, m=8;
   const xs=live.map(it=>Math.min(W-m-it.p.w/2, Math.max(m+it.p.w/2, it.sx)));
   for(let pass=0; pass<6; pass++){
@@ -2487,8 +2512,9 @@ function tagRowUpdate(on){
   }
   const kx=1-Math.exp(-dt*6);
   live.forEach((it,i)=>{ const p=it.p; p.x = (p.x==null) ? xs[i] : p.x+(xs[i]-p.x)*kx; });
-  // ...and never let gliding pills overlap (push apart in row order)
-  for(let i=1;i<live.length;i++){
+  // ...and never let gliding pills overlap (push apart in row order) — except
+  // for half a second after the row flips, so the pills glide past each other
+  if(tagRow.flipT<=0) for(let i=1;i<live.length;i++){
     const a=live[i-1].p, b=live[i].p, need=(a.w+b.w)/2+gap, have=b.x-a.x;
     if(have<need){ const d=(need-have)/2; a.x-=d; b.x+=d; }
   }
@@ -3358,7 +3384,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.30.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.31.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
