@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reindeer Dash v8.29.0</title>
+<title>Reindeer Dash v8.30.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -44,6 +44,18 @@ canvas{display:block;}
 .pdTbl td.who{color:#c6d2ec;padding-left:1em;}
 .pdTbl tr.none td{opacity:.45;}
 .pdTbl tr.scr td{text-decoration:line-through;opacity:.35;}
+/* Tag row (race): steady pills + see-through wedges down to each reindeer */
+#tagRow{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;}
+#tagRowSvg{position:absolute;inset:0;}
+.trPill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:.4em;
+  padding:.22em .75em .22em .25em;border-radius:999px;white-space:nowrap;
+  font-family:system-ui,'Segoe UI',sans-serif;font-weight:800;
+  font-size:clamp(12px,min(3.1vh,3.4vw),30px);box-shadow:0 3px 10px rgba(0,0,0,.35);will-change:transform;}
+.trBadge{width:1.45em;height:1.45em;border-radius:50%;background:#141a2c;color:#f4c95d;
+  display:flex;align-items:center;justify-content:center;font-size:.95em;flex:none;}
+.trTxt{display:flex;flex-direction:column;line-height:1.08;}
+.trWho{font-size:.62em;font-weight:700;opacity:.95;background:rgba(20,26,44,.45);color:#fff;
+  border-radius:.6em;padding:0 .45em;margin-top:.12em;}
 @keyframes t3pop{0%{transform:scale(1.18);background:rgba(244,201,93,.55);}100%{transform:scale(1);}}
 #timer{top:44px;right:18px;text-align:right;font-size:clamp(.7rem,1.2vw,1rem);color:#c6d2ec;font-variant-numeric:tabular-nums;}
 #pauseBtn{position:fixed;top:40px;right:76px;z-index:6;width:30px;height:30px;border-radius:50%;
@@ -140,7 +152,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.29.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.30.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -194,7 +206,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.29.0';
+const VERSION='v8.30.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -1832,8 +1844,7 @@ function configureRace(){
   if(gateGroup && !gateGroup.parent) scene.add(gateGroup); // restore gate if removed mid-race
   deerObjs.forEach(d=>{
     if(!d) return;
-    d.progress=P_GATE; d.place=0; d.finished=false; d.whoUntil=0;
-    if(d.tag) d.tag.userData.liftPx=undefined; d.tagY=null;
+    d.progress=P_GATE; d.place=0; d.finished=false;
     d.curLane=d.laneOff;  // live lane that merges inward during the race
     d.stretchLane=null;   // set when a closer swings wide in the stretch
     d.flightProg=-1; d.nextFlight=2.5+Math.random()*4;
@@ -2135,8 +2146,8 @@ function updateGrinch(dt){
     const toLine=(P_FINISH-grinch.progress)*CIRC;
     if(toLine<20) grinchLaughPose(raceTime); else grinchLaughReset();
     grinch.tag.position.set(gp.x, grinch.dropY + 4.0, gp.z);
-    { const gr=top3.shown.indexOf(grinch), on=tagsByRank()&&gr>=0;
-      setTagKind(grinch.tag, on ? gr : 'full'); sizeTag(grinch.tag, on ? 'big' : undefined); }
+    { const on=tagsByRank()&&top3.shown.includes(grinch);
+      setTagKind(grinch.tag, on ? 'hidden' : 'full'); sizeTag(grinch.tag); }
   }
 }
 
@@ -2221,16 +2232,6 @@ function setTagKind(tag, kind, who){
   if(kind!=='full') t = u.ranked[key] || (u.ranked[key]=tagTexture(u.spec[0],u.spec[1],u.spec[2],kind,who||''));
   tag.material.map=t.map; tag.material.needsUpdate=true; u.aspect=t.aspect; u.hMul=t.hMul||1;
 }
-// Bettors on the tag: for 3s when a runner moves into the top 3 or takes
-// the lead, and all the time in the final stretch (Tom chose this over
-// always-on: busy only when the room is cheering). Max 2 names + "+N".
-const WHO_FLASH=3, WHO_STRETCH=0.85;
-function tagWho(o){
-  if(o===grinch || !wwCard) return '';
-  const ld=leader(); const fr=ld ? (ld.progress-P_GATE)/1.25 : 0;
-  if(fr<WHO_STRETCH && !(o.whoUntil>raceTime)) return '';
-  return whoList(o.name, 2);
-}
 
 // ── WHO WINS? LINK (Dec 2026) ── the betting app's public /tv/race-card:
 // odds, money and bettors per runner, betting open/closed. Shown on the
@@ -2311,9 +2312,6 @@ function top3Update(dt){
 }
 function top3Commit(list){
   const old=top3.shown; top3.shown=list; top3.cand=null;
-  // Bettor flash on the tag: a runner new to the top 3, or a new leader
-  // (not on the first commit at the break — too busy with everyone at once)
-  if(old.length) list.forEach((o,i)=>{ if(!old.includes(o) || (i===0 && old[0]!==o)) o.whoUntil=raceTime+WHO_FLASH; });
   const el=top3.el||(top3.el=document.getElementById('top3'));
   const ord=['1st','2nd','3rd'];
   el.innerHTML=list.map((o,i)=>{
@@ -2327,6 +2325,7 @@ function top3Commit(list){
 }
 function top3Hide(){
   top3.shown=[]; top3.cand=null;
+  if(tagRow.el) tagRowUpdate(false);
   const el=top3.el||(top3.el=document.getElementById('top3'));
   el.style.display='none'; el.innerHTML='';
 }
@@ -2334,7 +2333,6 @@ function top3Hide(){
 // the gate line-up, interviews and replays)
 function tagsByRank(){ return racing && raceTime>3 && top3.shown.length>0; }
 
-let _tagDt=0, _tagLast=0;
 function trackAttachments(){
   const rud=deerObjs[8];
   if(rud&&rud.noseGroup&&rud.headNode){
@@ -2358,25 +2356,16 @@ function trackAttachments(){
     }
   }
   const byRank=tagsByRank();
-  const _now=performance.now(); _tagDt=Math.min(0.1,(_now-(_tagLast||_now))/1000); _tagLast=_now;
   deerObjs.forEach(d=>{
     if(!d||!d.elf) return;
     if(d.backBone){ d.backBone.getWorldPosition(_v); d.elf.position.copy(_v); d.elf.position.y+=0.9; }
     else { d.elf.position.set(d.group.position.x, d.group.position.y+2.8, d.group.position.z); }
     if(d.tag){
       const row=idxOf(d)%3;
-      const rk = byRank ? top3.shown.indexOf(d) : -1;
       if(byRank){
-        // Top 3: big pills with their place number (unstackTop3 keeps them
-        // apart on screen); the other six have no tag at all
-        setTagKind(d.tag, rk<0 ? 'hidden' : rk, rk<0 ? '' : tagWho(d));
-        d.tag.position.set(d.group.position.x, d.group.position.y+4.6, d.group.position.z);
-        const h=sizeTag(d.tag, 'big');
-        // Follow leaps (they fly up to 7m) but softly: a ~0.35s float, not a
-        // bounce (Dec 2026)
-        const gy=d.group.position.y;
-        d.tagY = (d.tagY==null) ? gy : d.tagY+(gy-d.tagY)*(1-Math.exp(-_tagDt*3));
-        d.tag.position.y=d.tagY+4.3+h/2;
+        // During the race the top 3 are shown by the steady TAG ROW (below);
+        // every 3D tag is hidden
+        setTagKind(d.tag, 'hidden');
       } else {
         setTagKind(d.tag, 'full');
         // In blimp mode tags float much higher so they're visible above the oval
@@ -2388,55 +2377,137 @@ function trackAttachments(){
     }
     d.elf.rotation.y=d.group.rotation.y;
   });
-  if(byRank) unstackTop3();
+  tagRowUpdate(byRank);
 }
-// The big top-3 pills must never cover each other, and must stay STEADY
-// (Tom, Dec 2026: the up-and-down was distracting). Rules:
-// - fixed order: when pills are near each other they stack 1 on top, then
-//   2, then 3 — read top-down like a leaderboard (stacked bottom-up here);
-// - "near" has a generous margin, so a pill doesn't flip in and out of the
-//   stack as runners drift apart and back;
-// - the lift is smoothed (~0.2s glide), so a change of order or a pill
-//   growing its bettors line slides instead of jumping;
-// - lift is along the camera's screen-up (world height fails from the
-//   crane/blimp, which look down).
-const _t3v=new THREE.Vector3(), _t3up=new THREE.Vector3();
-let _t3last=0, _t3cam='';
-function unstackTop3(){
-  const now=performance.now(), dt=Math.min(0.1,(now-(_t3last||now))/1000); _t3last=now;
-  const cut=activeCam!==_t3cam; _t3cam=activeCam;     // a cut snaps, a shot glides
-  const k=cut ? 1 : 1-Math.exp(-dt*7);
-  camera.updateMatrixWorld();
-  _t3up.set(0,1,0).applyQuaternion(camera.quaternion);
-  const H=innerHeight, W=innerWidth, placed=[];
-  const list=top3.shown.map(o=>o.tag).filter(t=>t&&t.visible&&t.material.opacity>0);
-  for(let i=list.length-1;i>=0;i--){          // 3rd first (lowest), leader last (top)
-    const t=list[i], u=t.userData;
-    const dist=camera.position.distanceTo(t.position);
-    const pxPerM=H/(2*dist*Math.tan(camera.fov*Math.PI/360));
-    const hp=t.scale.y*pxPerM, wp=t.scale.x*pxPerM;
-    _t3v.copy(t.position).project(camera);
-    // Behind the camera, off the side of the frame, or right at the lens (the
-    // rail cam's field passes beside it): leave it out of the stack
-    if(_t3v.z>1 || Math.abs(_t3v.x)>1.15 || dist<6){ u.liftPx=0; continue; }
-    const cx=(_t3v.x*.5+.5)*W, cy=(-_t3v.y*.5+.5)*H;
-    const m=wp*0.4;                              // "near" margin
-    let target=0;
-    placed.forEach(q=>{ if(cx+wp/2+m>q.l && cx-wp/2-m<q.r) target=Math.max(target,(cy+hp/2)-q.t+hp*0.08); });
-    target=Math.min(target, hp*2.3);             // never more than two pills up
-    if(!(u.liftPx>=0)) u.liftPx=target;          // first frame: no glide in from zero
-    u.liftPx+=(target-u.liftPx)*k;
-    t.position.addScaledVector(_t3up, u.liftPx/pxPerM);
-    placed.push({l:cx-wp/2, r:cx+wp/2, t:cy-u.liftPx-hp/2});
+// ── TAG ROW (Dec 2026) ── Tom: the 3D tags hanging over each reindeer bounced
+// with the deer and the camera. Instead, during the race the top 3 are ONE
+// steady row of HTML pills (place badge, name, up to 2 bettors), each joined
+// to its reindeer by a see-through wedge in its silk colour — the NASCAR /
+// instant-replay "tag wedge" look.
+// - Order left→right = where the deer are ON SCREEN (not by place), so the
+//   wedges never cross; the ①②③ badges carry the places.
+// - Row height: just above the highest of the three (hats included, on the
+//   ground — leaps ignored). It moves UP at once when a deer would touch it
+//   and settles DOWN slowly (only past a 24px dead band).
+// - Sideways: each pill glides toward its deer; neighbours are pushed apart.
+const tagRow={el:null, svg:null, pills:new Map(), bottom:null, last:0, order:[]};
+function tagRowInit(){
+  if(tagRow.el) return;
+  const el=document.createElement('div'); el.id='tagRow';
+  el.innerHTML='<svg id="tagRowSvg" width="100%" height="100%"><defs></defs></svg>';
+  document.body.appendChild(el);
+  tagRow.el=el; tagRow.svg=el.querySelector('svg');
+}
+function tagRowPill(o){
+  let p=tagRow.pills.get(o);
+  if(!p){
+    const div=document.createElement('div'); div.className='trPill';
+    const NS='http://www.w3.org/2000/svg';
+    const gid='trG'+tagRow.pills.size+'_'+Math.floor(Math.random()*1e6);
+    const grad=document.createElementNS(NS,'linearGradient');
+    grad.setAttribute('id',gid); grad.setAttribute('gradientUnits','userSpaceOnUse');
+    grad.innerHTML='<stop offset="0" stop-opacity=".55"/><stop offset="1" stop-opacity=".12"/>';
+    tagRow.svg.querySelector('defs').appendChild(grad);
+    const poly=document.createElementNS(NS,'polygon'); poly.setAttribute('fill',`url(#${gid})`);
+    poly.setAttribute('stroke','rgba(20,26,44,.3)'); poly.setAttribute('stroke-width','1');   // white/yellow wedges on a pale sky
+    tagRow.svg.appendChild(poly);
+    tagRow.el.appendChild(div);
+    p={div, poly, grad, key:'', w:0, h:0, x:null};
+    tagRow.pills.set(o,p);
   }
-  // ?tagtrace (dev): per frame, each top-3 pill's on-screen centre y by
-  // place, plus the shot — to measure steadiness from Playwright
-  if(TAG_TRACE){ const row={t:raceTime, cam:activeCam, y:[]};
-    top3.shown.forEach((o,i)=>{ if(!o.tag) return; _t3v.copy(o.tag.position).project(camera);
-      row.y[i]=Math.round((-_t3v.y*.5+.5)*H); row.n=(row.n||'')+o.name[0]+o.name[1]; });
-    (window.__tagTrace=window.__tagTrace||[]).push(row); }
+  return p;
 }
-const TAG_TRACE=/[?&]tagtrace(&|$)/.test(location.search);
+const _trV=new THREE.Vector3();
+function tagRowUpdate(on){
+  tagRowInit();
+  if(!on){ if(tagRow.el.style.display!=='none'){ tagRow.el.style.display='none'; tagRow.bottom=null; tagRow.order=[];
+    tagRow.pills.forEach(p=>p.x=null); } return; }
+  tagRow.el.style.display='block';
+  const now=performance.now(), dt=Math.min(0.1,(now-(tagRow.last||now))/1000); tagRow.last=now;
+  const W=innerWidth, H=innerHeight;
+  camera.updateMatrixWorld();
+  const items=[];
+  top3.shown.forEach((o,i)=>{
+    const isG=(o===grinch), g=o.group.position;
+    // anchor: just over the elf's hat (the Grinch stands taller, no rider)
+    _trV.set(g.x, g.y+(isG?3.6:4.1), g.z).project(camera);
+    const p=tagRowPill(o);
+    // content (rebuilt only when it changes)
+    const idx=NAMES.indexOf(o.name), bg=isG?'#2f9e44':SILKS[idx];
+    const fg=(idx===3||idx===8)?'#222':'#fff';
+    const who=isG?'':whoList(o.name,2);
+    const key=i+'|'+o.name+'|'+who;
+    if(p.key!==key){
+      p.key=key;
+      p.div.style.background=bg; p.div.style.color=fg;
+      p.div.innerHTML=`<span class="trBadge">${i+1}</span><span class="trTxt"><span class="trName">${escH(o.name)}</span>`+
+        (who?`<span class="trWho">${escH(who)}</span>`:'')+`</span>`;
+      p.w=p.div.offsetWidth; p.h=p.div.offsetHeight;
+      p.grad.querySelectorAll('stop').forEach(st=>st.setAttribute('stop-color',bg));
+    }
+    const vis=_trV.z<1, sx=(_trV.x*.5+.5)*W, sy=(-_trV.y*.5+.5)*H;
+    // The ROW's height ignores leaps (they'd lift the row and bring the
+    // bounce back): it clears where the deer run on the ground; the wedge
+    // still points at the deer, airborne or not. No leaps after 72%.
+    _trV.set(g.x, (isG?g.y:0)+(isG?3.6:4.1), g.z).project(camera);
+    items.push({o,p,vis, sx, sy, gy:(-_trV.y*.5+.5)*H});
+  });
+  // drop pills for runners that left the top 3
+  tagRow.pills.forEach((p,o)=>{ if(!top3.shown.includes(o)){ p.div.style.display='none'; p.poly.setAttribute('points',''); p.x=null; } });
+  const live=items.filter(it=>it.vis);
+  items.filter(it=>!it.vis).forEach(it=>{ it.p.div.style.display='none'; it.p.poly.setAttribute('points',''); });
+  if(!live.length) return;
+  // Row height: bottom edge 18px above the highest anchor, within limits
+  const rowH=Math.max(...live.map(it=>it.p.h));
+  const topMin=64;                                   // clear of the shot label/buttons
+  const want=Math.max(topMin+rowH, Math.min(H*0.62, Math.min(...live.map(it=>it.gy))-18));
+  if(tagRow.bottom==null) tagRow.bottom=want;
+  else if(want<tagRow.bottom) tagRow.bottom+=(want-tagRow.bottom)*(1-Math.exp(-dt*14));   // up: fast
+  else if(want>tagRow.bottom+24) tagRow.bottom+=(want-24-tagRow.bottom)*(1-Math.exp(-dt*0.9)); // down: slow
+  const bottom=tagRow.bottom, top=bottom-rowH;
+  // Sideways: order by where the deer are on screen — but keep the previous
+  // order unless two deer are clearly (30px) the other way round, so nose-
+  // to-nose runners don't make the pills keep swapping
+  const prev=tagRow.order;
+  live.sort((a,b)=>{ const ia=prev.indexOf(a.o), ib=prev.indexOf(b.o);
+    return (ia<0||ib<0) ? a.sx-b.sx : ia-ib; });
+  for(let pass=0; pass<3; pass++) for(let i=1;i<live.length;i++)
+    if(live[i].sx < live[i-1].sx-30){ const t=live[i]; live[i]=live[i-1]; live[i-1]=t; }
+  tagRow.order=live.map(it=>it.o);
+  const gap=10, m=8;
+  const xs=live.map(it=>Math.min(W-m-it.p.w/2, Math.max(m+it.p.w/2, it.sx)));
+  for(let pass=0; pass<6; pass++){
+    for(let i=1;i<live.length;i++){
+      const need=(live[i-1].p.w+live[i].p.w)/2+gap, have=xs[i]-xs[i-1];
+      if(have<need){ const d=(need-have)/2; xs[i-1]-=d; xs[i]+=d; }
+    }
+    const lo=m+live[0].p.w/2, hi=W-m-live[live.length-1].p.w/2;
+    if(xs[0]<lo){ const d=lo-xs[0]; for(let i=0;i<xs.length;i++) xs[i]+=d; }
+    if(xs[xs.length-1]>hi){ const d=xs[xs.length-1]-hi; for(let i=0;i<xs.length;i++) xs[i]-=d; }
+  }
+  const kx=1-Math.exp(-dt*6);
+  live.forEach((it,i)=>{ const p=it.p; p.x = (p.x==null) ? xs[i] : p.x+(xs[i]-p.x)*kx; });
+  // ...and never let gliding pills overlap (push apart in row order)
+  for(let i=1;i<live.length;i++){
+    const a=live[i-1].p, b=live[i].p, need=(a.w+b.w)/2+gap, have=b.x-a.x;
+    if(have<need){ const d=(need-have)/2; a.x-=d; b.x+=d; }
+  }
+  live.forEach((it,i)=>{
+    const p=it.p;
+    p.div.style.display='flex';
+    p.div.style.transform=`translate(${Math.round(p.x-p.w/2)}px,${Math.round(bottom-p.h)}px)`;
+    // Wedge: base under the pill (half its width), point just over the hat
+    const half=Math.min(p.w*0.25, 46), by=bottom-2;
+    const tx=Math.max(-50,Math.min(W+50,it.sx)), ty=Math.max(-50,Math.min(H+50,it.sy));
+    // A deer leaping ABOVE the row gets its wedge from the pill's top edge
+    const up = ty < bottom-p.h-6, ey = up ? bottom-p.h+2 : by;
+    if(up || ty>by+6){
+      p.poly.setAttribute('points',`${(p.x-half).toFixed(1)},${ey} ${(p.x+half).toFixed(1)},${ey} ${tx.toFixed(1)},${ty.toFixed(1)}`);
+      p.grad.setAttribute('x1',p.x); p.grad.setAttribute('y1',ey);
+      p.grad.setAttribute('x2',tx); p.grad.setAttribute('y2',ty);
+    } else p.poly.setAttribute('points','');
+  });
+}
 
 // ── PHOTO FINISH ──────────────────────────────────────────────────────────────
 let finishPoles=[]; // gantry poles — hidden during photo capture
@@ -3287,7 +3358,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.29.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.30.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
@@ -3902,6 +3973,7 @@ function animate(){
   if(intro.active){ updateIntro(rawDt); render(); return; }
   if(replayActive){ updateReplay(rawDt); render(); return; }
   if(paused && racing){ render(); return; }
+  if(!racing && tagRow.el && tagRow.el.style.display!=='none') tagRowUpdate(false);   // winner cam, results: no row
   if(racing) updateRace(dt);
   else if(preRace){
     // Gate lineup — idle animation plays, elves stay seated, tags track

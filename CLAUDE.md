@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.29.0 (version string appears in exactly 4 places —
+- **Current version:** v8.30.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -181,38 +181,33 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   so nose-to-nose runners don't flicker; finishers lock in by place. The landed
   Grinch is included (green chip). Shown from 2s after the break through the
   winner cam; hidden by `configureRace`, `showResults` and the interviews.
-- While racing (after 3s) the top 3 get BIG tags (`sizeTag(tag,'big')`: 5.5%
-  of frame, 0.5-1.5m; blimp 7m) with a place badge (dark disc, gold 1/2/3,
-  `tagTexture(...,rank)`, built on first use) and the other six have NO tag
-  (v8.27.0, Tom: remove the dots; v8.26.0 had small silk dots).
-  `setTagKind(tag, 'full'|0|1|2|'hidden')`; hidden = opacity 0, so the
-  intro/replay code toggling `tag.visible` is untouched. Gate line-up,
-  interviews and replays show all plain name pills.
+- **Tag row (v8.30.0) — what shows the top 3 during the race.** Tom found
+  every version of tags hanging over the deer distracting (they bounced with
+  the deer and the camera), so while racing (after 3s) ALL 3D sprite tags are
+  hidden (`setTagKind(tag,'hidden')`) and `tagRowUpdate()` draws ONE steady
+  row of HTML pills (`#tagRow`: ①②③ badge, name, up to 2 bettors "+N",
+  always on) with a see-through SVG wedge in the silk colour from each pill
+  down to its deer (gradient .55 → .12, faint dark outline for white/yellow;
+  NASCAR / replay "tag wedge" look — Tom picked it over thin lines).
+  - Left→right order = where the deer are ON SCREEN, not by place, so the
+    wedges never cross. Order only flips when two deer are 30px the other way
+    round (`tagRow.order`), so nose-to-nose runners don't keep swapping.
+  - Row height: bottom 18px above the highest of the 3 hats AT GROUND level
+    (leaps ignored — they'd bring the bounce back; no leaps after 72%). Moves
+    up fast, down slowly past a 24px dead band; top ≥ 64px (shot label /
+    buttons), bottom ≤ 62% of the frame.
+  - Sideways: each pill glides (~0.17s) toward its deer; neighbours are
+    pushed apart before AND after the glide, so they never overlap.
+  - A deer leaping above the row gets its wedge from the pill's top edge.
+  - Hidden whenever not racing (winner cam, results, interviews, replay) —
+    `animate()` and `top3Hide()` call `tagRowUpdate(false)`.
+  - Gate line-up, interviews and replays still use the plain 3D name pills.
+- History: v8.26 big 3D pills + dots → v8.27 numbered, others hidden →
+  v8.28 bettors flash on the 3D tags → v8.29 stacking order + smoothing
+  (still too bouncy) → v8.30 the row. The 3D ranked/bettor texture code in
+  `tagTexture` is unused now but harmless.
 - Each strip chip shows the bettors on that runner under its name (from
   Who Wins?, below).
-- **Bettors on the tags (v8.28.0, Tom: "my eyes are drawn to the running
-  tags, not the bottom row"; he chose this over always-on):** a top-3 tag
-  grows a second line (max 2 names + "+N", white on a dark band) for
-  `WHO_FLASH` 3s when its runner enters the top 3 or takes the lead (not at
-  the first commit after the break), and permanently once the leader passes
-  `WHO_STRETCH` (85% of the race). Runners with no bets never get the line.
-  `tagTexture(...,who)` makes a 150px-tall canvas; `hMul` (height/96) makes
-  `sizeTag` scale it so the name line keeps its size. Textures cached per
-  place + names (`setTagKind` key). `d.whoUntil` resets in `configureRace`.
-- `unstackTop3()` lifts the pills along the camera's screen-up until they
-  don't overlap. World-height stacking failed from the crane/blimp (looking
-  down, "up" barely moves on screen).
-- **Steady tags (v8.29.0, Tom: the up-and-down was distracting):** fixed
-  order — near each other they stack 1 on top, 2, 3 (a leaderboard, built
-  bottom-up); "near" has a 40%-width margin so pills don't flip in and out of
-  the stack; the lift (`userData.liftPx`) glides (~0.15s), but SNAPS on a
-  camera cut; capped at 2.3 pill heights; pills off the frame's side or within
-  6m of the lens (the rail cam) are left out. Tag height follows leaps with a
-  soft ~0.35s float (`d.tagY`) instead of riding every bounce.
-- Measure with `?tagtrace` (records each place's pill screen-y per frame in
-  `window.__tagTrace`). v8.28 → v8.29 over two races each: jumps ≥8px per
-  1000 frames 20.5 → 14.2 (grandstand 4.5 → 1.8, telephoto 21 → 11, wire
-  10 → 4); most of the rest is camera motion (rail cam).
 - Verified with Playwright driving real Chrome off-screen (headed, so rAF runs
   at full speed): `.venv` python from Derby Day SMS + `python -m http.server`.
 
