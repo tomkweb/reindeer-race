@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reindeer Dash v8.27.0</title>
+<title>Reindeer Dash v8.28.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -140,7 +140,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.27.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.28.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -194,7 +194,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.27.0';
+const VERSION='v8.28.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -1832,7 +1832,7 @@ function configureRace(){
   if(gateGroup && !gateGroup.parent) scene.add(gateGroup); // restore gate if removed mid-race
   deerObjs.forEach(d=>{
     if(!d) return;
-    d.progress=P_GATE; d.place=0; d.finished=false;
+    d.progress=P_GATE; d.place=0; d.finished=false; d.whoUntil=0;
     d.curLane=d.laneOff;  // live lane that merges inward during the race
     d.stretchLane=null;   // set when a closer swings wide in the stretch
     d.flightProg=-1; d.nextFlight=2.5+Math.random()*4;
@@ -2143,12 +2143,17 @@ function updateGrinch(dt){
 // Canvas-sprite, always faces camera; sized each frame by sizeTag().
 // rank: 0/1/2 draws a place badge (dark disc, gold 1/2/3) at the left of the
 // pill — used for the top 3 during the race (Dec 2026, Tom)
-function tagTexture(text, bg, fg, rank){
-  const cv=document.createElement('canvas'); cv.height=96;
-  let c=cv.getContext('2d'); const font='bold 60px sans-serif';
+// who: optional second line with the bettors' names (Dec 2026, Tom: "my eyes
+// are drawn to the running tags, not the bottom row"). The canvas grows
+// taller; hMul tells sizeTag() so the name line keeps its size.
+function tagTexture(text, bg, fg, rank, who){
+  const cv=document.createElement('canvas'); cv.height=who ? 150 : 96;
+  let c=cv.getContext('2d'); const font='bold 60px sans-serif', wfont='bold 46px sans-serif';
   c.font=font;
   const badge = rank==null ? 0 : 84;
-  cv.width=Math.max(160, Math.ceil(c.measureText(text).width)+56+badge);
+  let w=Math.ceil(c.measureText(text).width)+56+badge;
+  if(who){ c.font=wfont; w=Math.max(w, Math.ceil(c.measureText(who).width)+56); }
+  cv.width=Math.max(160, w);
   c=cv.getContext('2d');   // resizing the canvas resets its state
   c.fillStyle=bg; c.beginPath(); c.roundRect(4,4,cv.width-8,cv.height-8,40); c.fill();
   if(badge){
@@ -2157,8 +2162,13 @@ function tagTexture(text, bg, fg, rank){
     c.fillText(String(rank+1), 48, 51);
   }
   c.fillStyle=fg; c.font=font; c.textAlign='center'; c.textBaseline='middle';
-  c.fillText(text, (cv.width+badge)/2, cv.height/2+3);
-  return {map:srgbTex(new THREE.CanvasTexture(cv)), aspect:cv.width/cv.height};
+  c.fillText(text, (cv.width+badge)/2, 51);
+  if(who){
+    // a darker band behind the names so they read on every silk colour
+    c.fillStyle='rgba(20,26,44,.55)'; c.beginPath(); c.roundRect(14,94,cv.width-28,48,22); c.fill();
+    c.fillStyle='#fff'; c.font=wfont; c.fillText(who, cv.width/2, 119);
+  }
+  return {map:srgbTex(new THREE.CanvasTexture(cv)), aspect:cv.width/cv.height, hMul:cv.height/96};
 }
 function makeTag(text, bg, fg){
   const full=tagTexture(text,bg,fg,null);
@@ -2190,21 +2200,35 @@ function sizeTag(tag, kind){
     h=k*2*dist*Math.tan(camera.fov*Math.PI/360);
     h=Math.max(lo, Math.min(hi, h));
   }
+  h*=tag.userData.hMul||1;      // two-line (bettors) tags are taller
   tag.scale.set(h*tag.userData.aspect, h, 1);
   return h;
 }
 // kind: 'full' (plain name pill), 0/1/2 (pill with place badge), 'hidden'.
 // Hidden = fully transparent, so the intro/replay code that toggles
 // tag.visible keeps working untouched.
-function setTagKind(tag, kind){
+// who: bettors line for ranked tags ('' = none). Textures are cached per
+// place + names, so a flash costs nothing after its first use.
+function setTagKind(tag, kind, who){
   const u=tag.userData;
-  if(!u.full || u.kind===kind) return;
-  u.kind=kind;
+  const key = kind + '|' + (kind==='full'||kind==='hidden' ? '' : (who||''));
+  if(!u.full || u.kind===key) return;
+  u.kind=key;
   if(kind==='hidden'){ tag.material.opacity=0; return; }
   tag.material.opacity=.95;
   let t=u.full;
-  if(kind!=='full') t = u.ranked[kind] || (u.ranked[kind]=tagTexture(u.spec[0],u.spec[1],u.spec[2],kind));
-  tag.material.map=t.map; tag.material.needsUpdate=true; u.aspect=t.aspect;
+  if(kind!=='full') t = u.ranked[key] || (u.ranked[key]=tagTexture(u.spec[0],u.spec[1],u.spec[2],kind,who||''));
+  tag.material.map=t.map; tag.material.needsUpdate=true; u.aspect=t.aspect; u.hMul=t.hMul||1;
+}
+// Bettors on the tag: for 3s when a runner moves into the top 3 or takes
+// the lead, and all the time in the final stretch (Tom chose this over
+// always-on: busy only when the room is cheering). Max 2 names + "+N".
+const WHO_FLASH=3, WHO_STRETCH=0.85;
+function tagWho(o){
+  if(o===grinch || !wwCard) return '';
+  const ld=leader(); const fr=ld ? (ld.progress-P_GATE)/1.25 : 0;
+  if(fr<WHO_STRETCH && !(o.whoUntil>raceTime)) return '';
+  return whoList(o.name, 2);
 }
 
 // ── WHO WINS? LINK (Dec 2026) ── the betting app's public /tv/race-card:
@@ -2286,6 +2310,9 @@ function top3Update(dt){
 }
 function top3Commit(list){
   const old=top3.shown; top3.shown=list; top3.cand=null;
+  // Bettor flash on the tag: a runner new to the top 3, or a new leader
+  // (not on the first commit at the break — too busy with everyone at once)
+  if(old.length) list.forEach((o,i)=>{ if(!old.includes(o) || (i===0 && old[0]!==o)) o.whoUntil=raceTime+WHO_FLASH; });
   const el=top3.el||(top3.el=document.getElementById('top3'));
   const ord=['1st','2nd','3rd'];
   el.innerHTML=list.map((o,i)=>{
@@ -2339,7 +2366,7 @@ function trackAttachments(){
       if(byRank){
         // Top 3: big pills with their place number (unstackTop3 keeps them
         // apart on screen); the other six have no tag at all
-        setTagKind(d.tag, rk<0 ? 'hidden' : rk);
+        setTagKind(d.tag, rk<0 ? 'hidden' : rk, rk<0 ? '' : tagWho(d));
         d.tag.position.set(d.group.position.x, d.group.position.y+4.6, d.group.position.z);
         const h=sizeTag(d.tag, 'big');
         d.tag.position.y=d.group.position.y+4.3+h/2;
@@ -3232,7 +3259,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.27.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.28.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>

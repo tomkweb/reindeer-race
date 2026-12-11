@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.27.0 (version string appears in exactly 4 places —
+- **Current version:** v8.28.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -190,6 +190,15 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   interviews and replays show all plain name pills.
 - Each strip chip shows the bettors on that runner under its name (from
   Who Wins?, below).
+- **Bettors on the tags (v8.28.0, Tom: "my eyes are drawn to the running
+  tags, not the bottom row"; he chose this over always-on):** a top-3 tag
+  grows a second line (max 2 names + "+N", white on a dark band) for
+  `WHO_FLASH` 3s when its runner enters the top 3 or takes the lead (not at
+  the first commit after the break), and permanently once the leader passes
+  `WHO_STRETCH` (85% of the race). Runners with no bets never get the line.
+  `tagTexture(...,who)` makes a 150px-tall canvas; `hMul` (height/96) makes
+  `sizeTag` scale it so the name line keeps its size. Textures cached per
+  place + names (`setTagKind` key). `d.whoUntil` resets in `configureRace`.
 - `unstackTop3()` lifts the pills along the camera's screen-up until they
   don't overlap. World-height stacking failed from the crane/blimp (looking
   down, "up" barely moves on screen).
