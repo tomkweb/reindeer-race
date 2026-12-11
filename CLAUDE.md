@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.25.1 (version string appears in exactly 4 places —
+- **Current version:** v8.26.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -166,6 +166,24 @@ wire cam with surge-adaptive zoom (blends aim toward the charging closer)
 - Photo finish: camera ON the finish-line axis at the outside rail, deer
   snapped so nose touches the line, forced portrait 480×854 render,
   fenceGroup + finishPoles hidden during the one-frame capture
+
+## Top-3 strip + tags by position (v8.26.0)
+Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
+- `#top3` strip at the bottom: 1st/2nd/3rd chips (silk swatch + name), like a
+  TV position tracker. Replaces the old top-right "LEADER" text (`#leader` is
+  hidden by CSS). An order change must hold `TOP3_HOLD` (0.35s) before it shows,
+  so nose-to-nose runners don't flicker; finishers lock in by place. The landed
+  Grinch is included (green chip). Shown from 2s after the break through the
+  winner cam; hidden by `configureRace`, `showResults` and the interviews.
+- While racing (after 3s) the top 3 get BIG tags (`sizeTag(tag,'big')`: 5.5%
+  of frame, 0.5-1.5m; blimp 7m) and everyone else becomes a small silk dot
+  (`setTagDot` swaps the sprite's texture; `'dot'` size). Gate line-up,
+  interviews and replays show all name pills as before.
+- `unstackTop3()` lifts the pills along the camera's screen-up until they
+  don't overlap. World-height stacking failed from the crane/blimp (looking
+  down, "up" barely moves on screen).
+- Verified with Playwright driving real Chrome off-screen (headed, so rAF runs
+  at full speed): `.venv` python from Derby Day SMS + `python -m http.server`.
 
 ## Track & geometry
 STR=320, TR=120, CIRC≈1394m (race 1.25 laps ≈ 1742m; first homestretch
