@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.33.0 (version string appears in exactly 4 places —
+- **Current version:** v8.34.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -261,7 +261,9 @@ gets ONLY the game URL — nothing about Who Wins? may appear on her screen).
 - **Sweepstake:** `sweepDraw()` deals every reindeer to someone (guests repeat
   when <9), redrawn after each race (🎲 Draw again on the paddock). Points 3-2-1
   for 1st-3rd (`sweepAward`, guarded by `curRaceId`); a Grinch win or a 🎓
-  practice race scores nothing. Standings on the paddock and results card;
+  practice race scores nothing. ⚙ Party has 🧹 Clear scores and (v8.34.0) 🗑 New party
+  (`partyClearAll`: names, draw, scores); saving the sweepstake with no names is allowed
+  (the paddock then shows "Add your guests' names"). Standings on the paddock and results card;
   the drawn names show in the tag row / top-3 strip like bettors do.
 - Intro: the betting-tip segment (`INTRO_BET_SEG`) only plays at a Betting
   party; otherwise `INTRO_SWEEP_SEG` / `INTRO_CHEER_SEG`. Winner interview adds

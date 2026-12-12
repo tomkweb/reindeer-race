@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.33.0</title>
+<title>Reindeer Dash v8.34.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -212,7 +212,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.33.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.34.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -269,7 +269,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.33.0';
+const VERSION='v8.34.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -2482,7 +2482,10 @@ function openPartySetup(pre){
       <div class="psSmall">Guests or teams, one per line:</div>
       <textarea id="psNames" placeholder="Aunt Carol&#10;Uncle Jim&#10;The Kids">${escH((party.names||[]).join('\n'))}</textarea>
       <label style="display:flex;gap:.5em;align-items:center;margin-top:.5rem"><input type="checkbox" id="psRedraw" ${party.redraw===false?'':'checked'}> New draw before every race</label>
-      ${Object.keys(party.points||{}).length?`<div class="psRow" style="justify-content:flex-start"><button class="pdBtn" onclick="partyClearScores()">🧹 Clear scores (new evening)</button></div>`:''}
+      <div class="psRow" style="justify-content:flex-start;flex-wrap:wrap;margin-bottom:.6rem">
+        ${Object.keys(party.points||{}).length?`<button class="pdBtn" onclick="partyClearScores()">🧹 Clear scores (new evening)</button>`:''}
+        ${(party.names||[]).length?`<button class="pdBtn" onclick="partyClearAll()">🗑 New party: clear names &amp; scores</button>`:''}
+      </div>
     </div>
     <label class="ps" id="psL-race"><input type="radio" name="psMode" value="race"><div><b>🏁 Just race</b><span>The race and nothing else.</span></div></label>
     <details class="pdHost" ${cur==='bet'?'open':''}><summary>Host options ▸</summary>
@@ -2502,15 +2505,21 @@ function savePartySetup(){
   const v=(document.querySelector('#psCard input[name=psMode]:checked')||{}).value||'race';
   if(v==='sweep'){
     const names=[...new Set(document.getElementById('psNames').value.split('\n').map(t=>t.replace(/\s+/g,' ').trim()).filter(Boolean))].slice(0,60);
-    if(!names.length){ alert('Type at least one name (or pick Just race).'); return; }
     const changed=JSON.stringify(names)!==JSON.stringify(party.names||[]);
     party.names=names; party.redraw=document.getElementById('psRedraw').checked;
-    if(changed || !party.draw) { party.mode='sweep'; sweepDraw(); }
+    if(changed || !party.draw) { party.mode='sweep'; sweepDraw(); }   // no names: draw=null, paddock asks for names
   }
   party.mode=v; partySave(); closePartySetup(); renderPaddock(); if(v==='bet') wwFetch();
 }
 // The game runs inside a closure: the inline onclick handlers above need these on window
-Object.assign(window, {openPartySetup, closePartySetup, savePartySetup, partyPick, sweepRedraw, partyClearScores});
+Object.assign(window, {openPartySetup, closePartySetup, savePartySetup, partyPick, sweepRedraw, partyClearScores, partyClearAll});
+// A new party on the same device: forget the guests, the draw and all scores
+function partyClearAll(){
+  if(!confirm('Start a new party? This removes every guest name and all scores on this device.')) return;
+  party.names=[]; party.draw=null; party.points={}; party.races=0; party.awarded=0; sweepLast=null;
+  partySave(); openPartySetup('sweep'); renderPaddock();
+  const t=document.getElementById('psNames'); if(t) t.focus();
+}
 function partyClearScores(){
   if(!confirm('Clear all sweepstake scores and start a new evening?')) return;
   party.points={}; party.races=0; party.awarded=0; sweepLast=null; sweepDraw();
@@ -3632,7 +3641,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.33.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.34.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
