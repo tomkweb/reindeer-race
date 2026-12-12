@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.32.0 (version string appears in exactly 4 places —
+- **Current version:** v8.33.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -211,10 +211,16 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   - Hidden whenever not racing (winner cam, results, interviews, replay) —
     `animate()` and `top3Hide()` call `tagRowUpdate(false)`.
   - Gate line-up, interviews and replays still use the plain 3D name pills.
+  - v8.33.0 (Tom: room for longer/more names): each pill shows up to 4 backers
+    (+N beyond), the names line wraps, and a pill is capped at a third of the
+    screen width so all three always fit.
 - History: v8.26 big 3D pills + dots → v8.27 numbered, others hidden →
   v8.28 bettors flash on the 3D tags → v8.29 stacking order + smoothing
   (still too bouncy) → v8.30 the row. The 3D ranked/bettor texture code in
   `tagTexture` is unused now but harmless.
+- Results board (v8.33.0): wider (≤1040px), each finisher row lists its guests
+  (the draw THAT race used: `sweepAward` returns `map` before it redraws; bettors
+  in bet mode); photo-finish pictures capped at 34vh so the list stays on a TV.
 - Each strip chip shows the bettors on that runner under its name (from
   Who Wins?, below).
 - Verified with Playwright driving real Chrome off-screen (headed, so rAF runs
