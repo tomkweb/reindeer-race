@@ -3,7 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reindeer Dash v8.31.0</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reindeer Dash">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0d1530">
+<title>Reindeer Dash v8.32.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -44,6 +52,38 @@ canvas{display:block;}
 .pdTbl td.who{color:#c6d2ec;padding-left:1em;}
 .pdTbl tr.none td{opacity:.45;}
 .pdTbl tr.scr td{text-decoration:line-through;opacity:.35;}
+/* Party setup + Family Sweepstake (Dec 2026) */
+.pdBar{display:flex;justify-content:flex-end;margin:-.2rem 0 .3rem;}
+.pdBtn{font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(.78rem,1.4vw,1rem);color:#c6d2ec;
+  background:rgba(13,21,48,.6);border:1px solid rgba(198,210,236,.35);border-radius:999px;padding:.3em .9em;cursor:pointer;}
+.pdBtn.gold{color:#141a2c;background:#f4c95d;border-color:#f4c95d;}
+.pdOpts{display:flex;gap:.7rem;flex-wrap:wrap;}
+.pdOpt{flex:1 1 15rem;text-align:left;cursor:pointer;background:rgba(13,21,48,.75);color:#fff;
+  border:2px solid rgba(244,201,93,.5);border-radius:14px;padding:.7em .9em;font-family:'Fredoka',sans-serif;}
+.pdOpt b{display:block;font-size:clamp(1rem,2vw,1.3rem);color:#f4c95d;margin-bottom:.2em;}
+.pdOpt span{font-size:clamp(.8rem,1.4vw,1rem);color:#c6d2ec;line-height:1.3;}
+.pdHost{margin-top:.6rem;color:#7884a8;font-size:.85rem;}
+.pdHost summary{cursor:pointer;}
+.pdHost .pdOpt{margin-top:.5rem;border-color:rgba(198,210,236,.3);}
+.pdStand{margin-top:.45rem;font-family:'Fredoka',sans-serif;color:#c6d2ec;font-size:clamp(.8rem,1.5vw,1.1rem);}
+.pdStand b{color:#f4c95d;}
+.pdTbl td.own{color:#fff;font-weight:700;padding-left:1em;white-space:normal;}
+.pdQr{display:flex;align-items:center;gap:.8rem;margin-top:.5rem;font-family:'Fredoka',sans-serif;color:#c6d2ec;font-size:clamp(.8rem,1.5vw,1.1rem);}
+.pdQr b{color:#f4c95d;}
+#pdQrImg svg{display:block;width:clamp(5.5rem,10vw,8rem);height:clamp(5.5rem,10vw,8rem);background:#fff;border-radius:8px;}
+#partySetup{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+  background:rgba(5,8,20,.82);overflow:auto;padding:1rem;}
+#partySetup .psCard{width:min(560px,94vw);background:#141a2c;border:2px solid #f4c95d;border-radius:18px;
+  padding:1.1rem 1.2rem;color:#fff;font-family:'Fredoka',sans-serif;max-height:94vh;overflow:auto;}
+#partySetup h2{font-family:'Luckiest Guy',cursive;color:#f4c95d;margin:0 0 .6rem;letter-spacing:.04em;}
+#partySetup label.ps{display:flex;gap:.6em;align-items:flex-start;background:rgba(13,21,48,.75);border-radius:12px;
+  padding:.6em .8em;margin-bottom:.5rem;cursor:pointer;border:2px solid transparent;}
+#partySetup label.ps.on{border-color:#f4c95d;}
+#partySetup label.ps b{color:#f4c95d;display:block;}
+#partySetup label.ps span{color:#c6d2ec;font-size:.9rem;}
+#partySetup textarea{width:100%;min-height:8.5rem;border-radius:10px;border:none;padding:.6em;font:inherit;font-size:1rem;}
+#partySetup .psRow{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem;justify-content:flex-end;}
+#partySetup .psSmall{color:#c6d2ec;font-size:.85rem;margin:.4rem 0;}
 /* Tag row (race): steady pills + see-through wedges down to each reindeer */
 #tagRow{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;}
 #tagRowSvg{position:absolute;inset:0;}
@@ -87,6 +127,11 @@ canvas{display:block;}
 .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at center,rgba(13,21,48,.55),rgba(13,21,48,.90));backdrop-filter:blur(4px);}
 .overlay.off{display:none;}
+/* Dec 2026: a sideways phone (cast to the TV) is only ~390px tall: the overlay scrolls, and the card
+   centres with margin:auto (flex centring would clip its top out of reach) */
+.overlay{overflow-y:auto;padding:12px 0;}
+.overlay>.card{margin:auto;}
+
 .card{text-align:center;color:#fff;}
 .card h1{font-family:'Luckiest Guy',cursive;font-size:clamp(2rem,5.5vw,4rem);line-height:1;
   text-shadow:0 3px 0 #e23b4e,0 0 30px rgba(127,168,255,.45);}
@@ -121,7 +166,20 @@ canvas{display:block;}
 .rrow .swatch{width:.85em;height:.85em;border-radius:3px;flex-shrink:0;}
 .rrow .nm{font-weight:600;color:#e9eefc;}
 .credit{margin-top:1rem;font-size:.72rem;color:#7884a8;line-height:1.4;}
-</style>
+@media (orientation:landscape) and (max-height:520px){
+  .card h1{font-size:clamp(1.5rem,4.2vw,2.4rem);}
+  .card .sub{margin:.25rem 0 .1rem;}
+  .card .progress{margin:.35rem auto .5rem;}
+  #loadMsg{margin-bottom:.4rem !important;}
+  #paddock{margin:.1rem auto .5rem;font-size:.82em;}
+  .pdTbl td{padding:.12em .5em;}
+  .bigBtn{padding:.5rem 1.5rem;}
+  .resultCard{max-height:none;}
+  .pdTbl.sw tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:1px;}
+  .pdTbl.sw tr{display:flex;}
+  .pdTbl.sw td.nm{width:40%;}
+  .pdTbl.sw td.own{flex:1;}
+}</style>
 </head>
 <body>
 <div class="hud" id="camLabel"><span class="rec">●</span> AERIAL</div>
@@ -152,7 +210,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.31.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.32.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -165,6 +223,9 @@ canvas{display:block;}
     </div>
   </div>
 </div>
+
+<!-- Party setup (Dec 2026): how this device plays tonight — saved on the device -->
+<div id="partySetup"><div class="psCard" id="psCard"></div></div>
 
 <!-- Calibration overlay — Rudolph only, rotate + nose sliders -->
 <div id="calOverlay" style="display:none;position:fixed;inset:0;z-index:15;pointer-events:none">
@@ -206,7 +267,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.31.0';
+const VERSION='v8.32.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -1873,6 +1934,7 @@ function configureRace(){
   }
   // THE GRINCH — he drops in from above and steals it (rules at raceCount above).
   // A 🎓 practice race doesn't count as a race and never has him.
+  curRaceId = Date.now(); lastRacePractice = practiceNext;   // sweepstake scoring
   if(practiceNext){
     grinchRace = false;
   } else {
@@ -2243,7 +2305,12 @@ const WW_URL=(()=>{ const m=location.search.match(/[?&]ww=([^&]+)/);
   return 'https://tomkderby.pythonanywhere.com'; })();
 let wwCard=null, wwBusy=false;
 function wwFetch(){
-  if(!WW_URL || wwBusy) return Promise.resolve(wwCard);
+  if(partyMode()!=='bet' || !WW_URL){   // only a Betting party talks to Who Wins?
+    wwCard=null; const el=document.getElementById('paddock');
+    if(el && !el.innerHTML) renderPaddock();   // not every 8s: it would snap open menus shut
+    return Promise.resolve(null);
+  }
+  if(wwBusy) return Promise.resolve(wwCard);
   wwBusy=true;
   const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),5000);
   return fetch(WW_URL+'/tv/race-card?cb='+Date.now(),{signal:ctl.signal,cache:'no-store'})
@@ -2259,17 +2326,28 @@ function wwFetch(){
     .finally(()=>{ clearTimeout(to); wwBusy=false; });
 }
 const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function backers(name){
+  const m=partyMode();
+  if(m==='sweep') return (party.draw && party.draw.map[name]) || [];
+  if(m==='bet'){ const r=wwCard && wwCard.byName[name]; return r ? r.bettors : []; }
+  return [];
+}
 function whoList(name, max){
-  const r=wwCard && wwCard.byName[name]; if(!r || !r.bettors.length) return '';
-  const b=r.bettors; return b.slice(0,max).join(', ')+(b.length>max?` +${b.length-max}`:'');
+  const b=backers(name); if(!b.length) return '';
+  return b.slice(0,max).join(', ')+(b.length>max?` +${b.length-max}`:'');
 }
 function whoLine(name){ const t=whoList(name,3); return t ? `<span class="t3who">${escH(t)}</span>` : ''; }
 function renderPaddock(){
   const el=document.getElementById('paddock'); if(!el) return;
-  if(!wwCard){ el.innerHTML=''; return; }
+  const m=partyMode();
+  const bar=`<div class="pdBar"><button class="pdBtn" onclick="openPartySetup()">⚙ Party</button></div>`;
+  if(m===''){ el.innerHTML=partyChooserHTML(); return; }
+  if(m==='sweep'){ el.innerHTML=bar+sweepHTML(); return; }
+  if(m==='race' || !wwCard){ el.innerHTML=bar; return; }
   const c=wwCard;
   const pill = c.practice ? '<span class="pdPill" style="background:#d97706">PRACTICE ROUND</span>'
     : c.locked ? '<span class="pdPill" style="background:#c62828">BETTING CLOSED</span>'
+    : c.mode==='play' ? '<span class="pdPill" style="background:#7c3aed">PLAY MONEY · BETTING OPEN</span>'
     : '<span class="pdPill" style="background:#2e7d32">BETTING OPEN</span>';
   const pool=`Pool $${c.pool}${c.carry>0?` + $${c.carry} carried over`:''} · ${c.bettor_count} betting`;
   const rows=NAMES.map((n,i)=>{ const r=c.byName[n]||{total:0,bettors:[],odds:'',scratched:false};
@@ -2277,13 +2355,177 @@ function renderPaddock(){
     return `<tr class="${cls}"><td class="nm"><span class="t3sw" style="display:inline-block;vertical-align:-.12em;margin-right:.45em;background:${SILKS[i]}"></span>${n}</td>`+
       `<td class="od">${r.total>0&&r.odds?escH(r.odds):'—'}</td><td class="mo">${r.total>0?'$'+r.total:''}</td>`+
       `<td class="who">${escH(whoList(n,6))}</td></tr>`; }).join('');
-  el.innerHTML=`<div class="pdHead">🦌 The Paddock${c.race_no?` · Race ${c.race_no}`:''} ${pill}<span class="pdPool">${pool}</span></div>`+
-    `<table class="pdTbl">${rows}</table>`;
+  const lead=(c.leaders&&c.leaders.length)
+    ? `<div class="pdStand">🏆 <b>${c.mode==='play'?'Richest guests':'Play-money champions'}:</b> `+
+      c.leaders.map(x=>`${x.rank}. ${escH(x.name)} $${x.balance}`).join(' · ')+'</div>' : '';
+  el.innerHTML=bar+`<div class="pdHead">🦌 The Paddock${c.race_no?` · Race ${c.race_no}`:''} ${pill}<span class="pdPool">${pool}</span></div>`+
+    `<table class="pdTbl">${rows}</table>`+lead+
+    `<div class="pdQr"><div id="pdQrImg"></div><div><b>📱 Scan to bet</b><br>${escH(WW_URL.replace(/^https?:\/\//,''))}/bet</div></div>`;
+  qrInto(document.getElementById('pdQrImg'), WW_URL+'/bet');
+}
+// Scan-to-bet QR (Betting party only). qrcode-generator (MIT) loads from the
+// CDN the first time it's needed; offline, the address text still shows.
+let qrLib=null;
+function qrInto(el, url){
+  if(!el) return;
+  const draw=()=>{ try{ const q=qrcode(0,'M'); q.addData(url); q.make(); el.innerHTML=q.createSvgTag({cellSize:3,margin:2,scalable:true}); }catch(e){} };
+  if(window.qrcode) return draw();
+  if(!qrLib) qrLib=new Promise((ok,no)=>{ const sc=document.createElement('script');
+    sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); });
+  qrLib.then(draw).catch(()=>{});
 }
 // Keep the paddock fresh while a title screen is up (every 8s)
 setInterval(()=>{
   if(document.getElementById('paddock') && !overlay.classList.contains('off') && !racing && !preRace && !intro.active) wwFetch();
 }, 8000);
+
+// ── PARTY SETUP (Dec 2026) ── how THIS device plays tonight, saved on it:
+//   'sweep' Family Sweepstake: guests' names are drawn to the reindeer before
+//           each race, show under the runners like bettors do, and score 3-2-1
+//           (a Grinch race scores nothing); standings all evening.
+//   'race'  Just race.
+//   'bet'   Betting party (tucked under "Host options"): the paddock card and
+//           bettors from Who Wins?. The ONLY mode that contacts the betting app.
+// No choice yet: the title card asks; Start Race still works meanwhile.
+// ?ww=<url> forces a Betting party (test rig), ?ww=off forbids one.
+const PARTY_KEY='rr_party_v1';
+let party=(()=>{ try{ return JSON.parse(localStorage.getItem(PARTY_KEY))||{}; }catch(e){ return {}; } })();
+function partySave(){ try{ localStorage.setItem(PARTY_KEY, JSON.stringify(party)); }catch(e){} }
+function partyMode(){
+  if(/[?&]ww=off(&|$)/.test(location.search)) return party.mode==='bet' ? 'race' : (party.mode||'');
+  if(/[?&]ww=/.test(location.search)) return 'bet';
+  return party.mode||'';
+}
+let sweepLast=null;        // the last scored race: {grinch, scored:[{name,pts,deer}]}
+let curRaceId=0, lastRacePractice=false;
+function shuffled(a){ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+// Deal: every reindeer gets someone. Fewer than 9 names -> some people get two
+// reindeer; more than 9 -> reindeer are shared.
+function sweepDraw(){
+  const names=shuffled(party.names||[]);
+  if(!names.length){ party.draw=null; partySave(); return; }
+  const deer=shuffled(NAMES), map={}; NAMES.forEach(n=>map[n]=[]);
+  const k=Math.max(names.length, deer.length);
+  for(let i=0;i<k;i++) map[deer[i%deer.length]].push(names[i%names.length]);
+  party.draw={race:(party.races||0)+1, map, at:Date.now()};
+  partySave();
+}
+function sweepStandings(max){
+  return Object.entries(party.points||{}).map(([n,p])=>({n,pts:p.pts,wins:p.wins}))
+    .sort((a,b)=>b.pts-a.pts||b.wins-a.wins||a.n.localeCompare(b.n)).slice(0,max||99);
+}
+function standingsLine(max){
+  const st=sweepStandings(max); if(!st.length) return '';
+  return `<div class="pdStand">🏆 <b>Standings after ${party.races||0} race${party.races===1?'':'s'}:</b> `+
+    st.map((x,i)=>`${i+1}. ${escH(x.n)} ${x.pts}`).join(' · ')+'</div>';
+}
+function sweepHTML(){
+  if(!(party.names||[]).length)
+    return `<div class="pdHead">🎁 Family Sweepstake</div><button class="pdBtn gold" onclick="openPartySetup()">Add your guests' names</button>`;
+  if(!party.draw) sweepDraw();
+  const rows=NAMES.map((n,i)=>`<tr><td class="nm"><span class="t3sw" style="display:inline-block;vertical-align:-.12em;margin-right:.45em;background:${SILKS[i]}"></span>${n}</td>`+
+    `<td class="own">${escH((party.draw.map[n]||[]).join(', '))}</td></tr>`).join('');
+  return `<div class="pdHead">🎩 The Draw · Race ${party.draw.race}<span class="pdPool"><button class="pdBtn" onclick="sweepRedraw()">🎲 Draw again</button></span></div>`+
+    `<table class="pdTbl sw">${rows}</table>`+standingsLine(6)+
+    `<div class="pdStand" style="font-size:.8em;opacity:.8">1st 3 points · 2nd 2 · 3rd 1</div>`;
+}
+function sweepRedraw(){ sweepDraw(); renderPaddock(); }
+// Called once per finished race from showResults (guarded: the replay calls it again)
+function sweepAward(){
+  if(partyMode()!=='sweep' || !party.draw || lastRacePractice) return null;
+  if(party.awarded===curRaceId) return sweepLast;
+  party.awarded=curRaceId; party.points=party.points||{};
+  const out={grinch:false, scored:[]};
+  if(grinch && grinch.place===1) out.grinch=true;
+  else {
+    const order=[...deerObjs].filter(Boolean).sort((a,b)=>a.place-b.place);
+    [3,2,1].forEach((pts,i)=>{ const d=order[i]; if(!d) return;
+      (party.draw.map[d.name]||[]).forEach(nm=>{
+        const p=party.points[nm]||(party.points[nm]={pts:0,wins:0});
+        p.pts+=pts; if(i===0) p.wins++;
+        out.scored.push({name:nm, pts, deer:d.name});
+      }); });
+  }
+  party.races=(party.races||0)+1;
+  if(party.redraw!==false) sweepDraw(); else partySave();
+  sweepLast=out; return out;
+}
+function sweepResultsHTML(){
+  const r=sweepAward(); if(!r) return '';
+  const head = r.grinch ? '💚 The Grinch won, so nobody scores this race. Blame the Grinch!'
+    : '🎁 '+r.scored.map(x=>`<b>${escH(x.name)}</b> +${x.pts} (${x.deer})`).join(' · ');
+  return `<div class="pdStand" style="margin:.5rem 0 .2rem">${head}</div>`+standingsLine(5);
+}
+function partyChooserHTML(){
+  return `<div class="pdHead">🎄 How are you playing tonight?</div>
+  <div class="pdOpts">
+    <button class="pdOpt" onclick="partyPick('sweep')"><b>🎁 Family Sweepstake</b><span>Type in your guests' names. Before each race everyone is drawn a reindeer to cheer for, and points add up all evening.</span></button>
+    <button class="pdOpt" onclick="partyPick('race')"><b>🏁 Just race</b><span>The race and nothing else. You can change this any time with ⚙ Party.</span></button>
+  </div>
+  <details class="pdHost"><summary>Host options ▸</summary>
+    <button class="pdOpt" onclick="partyPick('bet')"><b>🎟 Betting party</b><span>Show the bets placed on the host's betting app.</span></button>
+  </details>`;
+}
+function partyPick(m){
+  if(m==='sweep' && !(party.names||[]).length){ openPartySetup('sweep'); return; }
+  party.mode=m; partySave(); renderPaddock(); if(m==='bet') wwFetch();
+}
+function openPartySetup(pre){
+  const el=document.getElementById('partySetup'), c=document.getElementById('psCard');
+  const cur=pre||partyMode()||'sweep';
+  c.innerHTML=`<h2>⚙ Party setup</h2>
+    <div class="psSmall">Saved on this device. You won't need to set it again.</div>
+    <label class="ps" id="psL-sweep"><input type="radio" name="psMode" value="sweep"><div><b>🎁 Family Sweepstake</b><span>Everyone is drawn a reindeer before each race. 1st scores 3, 2nd 2, 3rd 1.</span></div></label>
+    <div id="psSweep">
+      <div class="psSmall">Guests or teams, one per line:</div>
+      <textarea id="psNames" placeholder="Aunt Carol&#10;Uncle Jim&#10;The Kids">${escH((party.names||[]).join('\n'))}</textarea>
+      <label style="display:flex;gap:.5em;align-items:center;margin-top:.5rem"><input type="checkbox" id="psRedraw" ${party.redraw===false?'':'checked'}> New draw before every race</label>
+      ${Object.keys(party.points||{}).length?`<div class="psRow" style="justify-content:flex-start"><button class="pdBtn" onclick="partyClearScores()">🧹 Clear scores (new evening)</button></div>`:''}
+    </div>
+    <label class="ps" id="psL-race"><input type="radio" name="psMode" value="race"><div><b>🏁 Just race</b><span>The race and nothing else.</span></div></label>
+    <details class="pdHost" ${cur==='bet'?'open':''}><summary>Host options ▸</summary>
+      <label class="ps" id="psL-bet" style="margin-top:.5rem"><input type="radio" name="psMode" value="bet"><div><b>🎟 Betting party</b><span>Show the bets placed on the host's betting app.</span></div></label>
+    </details>
+    <div class="psRow"><a class="psSmall" href="host.html" target="_blank" rel="noopener" style="color:#f4c95d;margin-right:auto;align-self:center">❓ Race night guide</a><button class="pdBtn" onclick="closePartySetup()">Cancel</button><button class="pdBtn gold" onclick="savePartySetup()">Save</button></div>`;
+  const radios=[...c.querySelectorAll('input[name=psMode]')];
+  const sync=()=>{ const v=(radios.find(r=>r.checked)||{}).value;
+    ['sweep','race','bet'].forEach(m=>{ const l=document.getElementById('psL-'+m); if(l) l.classList.toggle('on', v===m); });
+    document.getElementById('psSweep').style.display = v==='sweep' ? '' : 'none'; };
+  radios.forEach(r=>{ r.checked = r.value===cur; r.addEventListener('change', sync); });
+  sync();
+  el.style.display='flex';
+}
+function closePartySetup(){ document.getElementById('partySetup').style.display='none'; }
+function savePartySetup(){
+  const v=(document.querySelector('#psCard input[name=psMode]:checked')||{}).value||'race';
+  if(v==='sweep'){
+    const names=[...new Set(document.getElementById('psNames').value.split('\n').map(t=>t.replace(/\s+/g,' ').trim()).filter(Boolean))].slice(0,60);
+    if(!names.length){ alert('Type at least one name (or pick Just race).'); return; }
+    const changed=JSON.stringify(names)!==JSON.stringify(party.names||[]);
+    party.names=names; party.redraw=document.getElementById('psRedraw').checked;
+    if(changed || !party.draw) { party.mode='sweep'; sweepDraw(); }
+  }
+  party.mode=v; partySave(); closePartySetup(); renderPaddock(); if(v==='bet') wwFetch();
+}
+// The game runs inside a closure: the inline onclick handlers above need these on window
+Object.assign(window, {openPartySetup, closePartySetup, savePartySetup, partyPick, sweepRedraw, partyClearScores});
+function partyClearScores(){
+  if(!confirm('Clear all sweepstake scores and start a new evening?')) return;
+  party.points={}; party.races=0; party.awarded=0; sweepLast=null; sweepDraw();
+  openPartySetup('sweep'); renderPaddock();
+}
+
+// ── PHONE CAST HELPERS (Dec 2026) ── a phone mirrored to the TV must not dim or lock mid-race:
+// hold a Screen Wake Lock from the first tap (re-taken when the page comes back into view).
+// iOS 17+: 'playback' audio session plays the crowd even with the silent switch on.
+let wakeLock=null, wakeWanted=false;
+async function keepAwake(){
+  if(!wakeWanted || wakeLock || !('wakeLock' in navigator) || document.visibilityState!=='visible') return;
+  try{ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{ wakeLock=null; }); }catch(e){}
+}
+addEventListener('pointerdown',()=>{ wakeWanted=true; keepAwake(); },{passive:true});
+document.addEventListener('visibilitychange',keepAwake);
+try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
 
 // ── TOP-3 STRIP (Dec 2026) ── broadcast-style running order, bottom of screen.
 // Order changes must hold TOP3_HOLD seconds before the strip (and the big
@@ -3370,7 +3612,7 @@ function showResults(){
   const photoBlock = photos ?
     `<div style="margin:.6rem 0 .2rem"><div style="font-size:.78rem;letter-spacing:.12em;color:#7884a8;margin-bottom:2px">📸 PHOTO FINISH</div><div class="pfRow">${photos}</div></div>` : '';
   overlay.innerHTML=`<div class="card"><div class="resultCard">
-    <h2>🏆 ${winnerName} wins!</h2>${photoBlock}<div class="orderGrid">${rows}</div>
+    <h2>🏆 ${winnerName} wins!</h2>${photoBlock}<div class="orderGrid">${rows}</div>${sweepResultsHTML()}
     <div class="credit">Model: "Deer Animation" by DarryleH · CC-BY-4.0 · sketchfab.com · Crowd audio: Gregor Quendel · CC-BY-4.0 · ${VERSION}</div>
     <div style="margin-top:1.1rem">
       ${replayFrames.length>1?'<button class="bigBtn" id="replayBtn" style="display:block;margin-bottom:.7rem;background:linear-gradient(180deg,#7cc4f0,#3f8fc4);box-shadow:0 6px 0 #1d5a85">📺 Instant Replay</button>':''}
@@ -3384,7 +3626,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.31.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.32.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
@@ -3547,6 +3789,18 @@ const INTRO_SCRIPT=[
    [ [A,`Thanks, Santa, and good luck, ${ELF_NAME}! That's all from trackside. I'm Adam, North Pole News. Let's go racing!`],
      [S,`Ho ho ho! Let's go racing!`] ]]
 ];
+// Dec 2026: the betting-tip segment is only for a Betting party; other parties get these
+const INTRO_BET_SEG = INTRO_SCRIPT.find(seg=>seg.some(v=>v.some(l=>/\bbets?\b|money/i.test(l[1]))));
+const INTRO_SWEEP_SEG = [
+  [ [A,`I hear everyone at home has drawn a reindeer in the sweepstake. Any advice, Santa?`],
+    [S,`Cheer for your reindeer like it's Christmas morning! The loudest family wins my heart. Ho ho ho!`] ],
+  [ [A,`Santa, the folks at home each have a reindeer to cheer for tonight. Any words for them?`],
+    [S,`Shout their names, stamp your feet, and if your reindeer loses, there's always the next race! Ho ho ho!`] ]];
+const INTRO_CHEER_SEG = [
+  [ [A,`Any advice for the fans watching at home?`],
+    [S,`Pick a favourite and cheer your loudest! The reindeer can hear you all the way from the North Pole. Ho ho ho!`] ],
+  [ [A,`Santa, what makes a great race night?`],
+    [S,`A big crowd, a fast track, and plenty of cocoa! Ho ho ho!`] ]];
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 function buildWinnerScript(w){
   if(w===grinch) return pick([
@@ -3794,11 +4048,19 @@ function startShow(kind){
   const isGrinch = star===grinch;
   const di = isGrinch ? -1 : deerObjs.indexOf(star);
   if(kind==='pre'){
-    intro.lines=[]; INTRO_SCRIPT.forEach(seg=>intro.lines.push(...pick(seg)));
+    intro.lines=[]; INTRO_SCRIPT.forEach(seg=>intro.lines.push(...pick(seg===INTRO_BET_SEG && partyMode()!=='bet'
+      ? (partyMode()==='sweep' ? INTRO_SWEEP_SEG : INTRO_CHEER_SEG) : seg)));
     intro.supers=INTRO_SUPERS;
     intro.ticker=`LIVE FROM THE REINDEER DASH · SANTA & ${ELF_NAME.toUpperCase()} TALK RUDOLPH'S CHANCES · POST TIME COMING UP`;
   } else {
     intro.lines=buildWinnerScript(star);
+    // Family Sweepstake: Adam congratulates whoever drew the winner
+    const drew = (!isGrinch && sweepLast && !sweepLast.grinch)
+      ? [...new Set(sweepLast.scored.filter(x=>x.pts===3).map(x=>x.name))] : [];
+    if(drew.length && intro.lines.length>1){
+      const who = drew.length===1 ? drew[0] : drew.slice(0,-1).join(', ')+' and '+drew[drew.length-1];
+      intro.lines.splice(intro.lines.length-1, 0, [A, `And a big Christmas cheer for ${who}, who drew ${star.name} in tonight's sweepstake!`]);
+    }
     intro.supers={adam:['ADAM','North Pole News · Winner\'s Circle'], santa:['SANTA CLAUS','Presenting the Golden Carrot'],
       elf: isGrinch ? ['',''] : [JOCKEYS[di].toUpperCase(), `Winning jockey · ${star.name}`],
       grinch:['THE GRINCH','Winner?! · Not entered']};

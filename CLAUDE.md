@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.31.0 (version string appears in exactly 4 places —
+- **Current version:** v8.32.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -226,6 +226,8 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   locked, practice, carry, pool. Default server
   `https://tomkderby.pythonanywhere.com`; `?ww=<base url>` points elsewhere
   (local test: `?ww=http%3A%2F%2F127.0.0.1%3A5055`), `?ww=off` disables.
+  Since v8.32.0 the game only contacts Who Wins? when the device is set to
+  "Betting party" (below); `?ww=<url>` forces that mode, `?ww=off` forbids it.
 - Fetched on load, every 8s while a title screen is up, and at Start Race
   (snapshot for the strip). Any failure, or runners that aren't our reindeer
   (Derby mode), just hides it: the game never depends on the betting app.
@@ -237,6 +239,61 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
 - Local test rig: run Who Wins with `DB_PATH=<scratch db>
   BETTING_LOCK_MODE=manual` and `app.run(port=5055)` from `callback_listener`,
   seeded with fake bettors; never point tests at the live app's data.
+
+## Party setup — one build, no URL switches (v8.32.0, Dec 2026)
+Three parties in Dec 2026: Tom's 12/19 (betting, play money), Adam's 12/26
+(betting, real cash), cousin Sandy's (TBD: race only, cast from her phone; she
+gets ONLY the game URL — nothing about Who Wins? may appear on her screen).
+- First title screen shows a chooser: **📺 Just the race** or **🎲 Sweepstake**
+  (guests' names). "Host options ▸" hides **🎟 Betting party** so Sandy never
+  sees it. Saved per device in localStorage `rr_party_v1` (`partyMode()`:
+  sweep | race | bet). A small ⚙ Party button on the paddock reopens setup.
+- Only **bet** mode fetches `/tv/race-card` (sweep/race make zero requests to
+  the betting app — verified). Bet mode paddock adds a PLAY MONEY pill +
+  leaders when Who Wins? is in play mode, and a scan-to-bet QR (`qrInto()`,
+  qrcode-generator 1.4.4 from jsdelivr, lazy-loaded) for `<ww>/bet`.
+- **Sweepstake:** `sweepDraw()` deals every reindeer to someone (guests repeat
+  when <9), redrawn after each race (🎲 Draw again on the paddock). Points 3-2-1
+  for 1st-3rd (`sweepAward`, guarded by `curRaceId`); a Grinch win or a 🎓
+  practice race scores nothing. Standings on the paddock and results card;
+  the drawn names show in the tag row / top-3 strip like bettors do.
+- Intro: the betting-tip segment (`INTRO_BET_SEG`) only plays at a Betting
+  party; otherwise `INTRO_SWEEP_SEG` / `INTRO_CHEER_SEG`. Winner interview adds
+  Adam congratulating whoever drew the winner (sweepstake).
+- Functions called from inline onclick live inside the IIFE, so they're
+  exposed with `Object.assign(window,{...})` — add new ones there.
+- Who Wins? side: one database per party, a Tonight switch, play money,
+  restore scripts — see the DerbyDaySMS CLAUDE.md "Parties".
+
+## Host guides + phone casting (v8.32.0, Dec 2026)
+Sandy's party is 12/26, the SAME night as Adam's, so she runs the race alone,
+casting from her phone. Tom visits her Mon 12/14 to set it up.
+- `setup.html` — Tom's visit checklist (Trove `setup.html` pattern: tick boxes in
+  localStorage `rrSetupChecks`, copy-text buttons, QR to the game): text-Sandy
+  questions, phone→TV table (AirPlay / Cast / Smart View / Miracast / HDMI
+  adapters / laptop), phone setup, TV test, teaching with screenshots, a
+  collapsed "tell her in person" Grinch note, before-you-leave (clear test
+  scores!), a text to send on the 26th.
+- `host.html` — the guide Sandy keeps (`rrHostChecks`); linked from the game's
+  ⚙ Party dialog ("❓ Race night guide"), so it may be seen on the TV: it must
+  NEVER mention the Grinch or the betting app.
+- Shared CSS `guide/guide.css`; pictures `guide/img/*.jpg` are crops of
+  Playwright shots with fake names. Launchpad's Reindeer Race card has buttons
+  for both pages. When a game screen/step changes, update both pages.
+- Phone casting helpers in index.html: Screen Wake Lock from the first tap
+  (re-taken on visibilitychange); `navigator.audioSession.type='playback'`
+  (iOS 17+: crowd plays with the silent switch on); `manifest.webmanifest`
+  (display fullscreen) + apple-mobile-web-app meta + `icon-180/192/512.png`, so
+  "Add to Home Screen" opens full screen with no address bar on the TV. iPhone
+  home-screen apps keep their OWN localStorage, separate from Safari: set the
+  party up inside the icon.
+- Sideways phone fix: the title card used to overflow a ~390px-tall landscape
+  phone with Start Race off-screen and no scrolling. `.overlay` now scrolls,
+  `.card{margin:auto}` (flex centring clipped the top), and a compact
+  `(orientation:landscape) and (max-height:520px)` block at the END of the
+  stylesheet (earlier placement was overridden) shrinks the title and lays the
+  sweepstake draw (`.pdTbl.sw`) in two columns. Verified 844x390, 667x375,
+  412x880, 1280x720.
 
 ## Announcer additions (v8.27.0, more like TV)
 - Backstretch landmark = ONE roll call through the whole field, front to back

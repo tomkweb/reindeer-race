@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host setup visit — Reindeer Dash</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="guide/guide.css">
+</head>
+<body>
+<!-- Dec 2026: Tom's checklist for visiting a host (Sandy, Mon 12/14) to set up her phone + TV and teach
+     her to run the race on her own (her party is 12/26, the same night as Adam's). No private data:
+     the repo is public. Ticks are kept in this browser only (localStorage "rrSetupChecks").
+     Pairs with host.html, the guide Sandy keeps. -->
+<div class="page">
+
+  <header class="mast">
+    <a class="brand" href="./">🦌 The Reindeer Dash</a>
+    <h1>Host setup visit</h1>
+    <p class="dek">For Monday at Sandy's: get her phone showing the race on her TV, then teach her to run it alone. Tick each step as you go; ticks stay on this phone until you tap Start over. Her own guide is <a href="host.html">Race night guide</a>: what she reads on the night.</p>
+  </header>
+
+  <div class="warn"><b>She'll be on her own.</b>Her party is 12/26, the same night as Adam's, so you won't be there. The test for Monday: <b>Sandy does every step herself</b>, from opening the game to Race Again, while you watch.</div>
+
+  <nav class="jump" aria-label="Sections"><a href="#before">Before you go</a><a href="#how">Phone → TV</a><a href="#phone">Her phone</a><a href="#tv">On the TV</a><a href="#teach">Teach her</a><a href="#secret">In person</a><a href="#leave">Before you leave</a><a href="#night">The night</a></nav>
+
+  <div class="progress"><span id="progress-text">0 of 0 done</span><button type="button" id="reset">Start over</button></div>
+
+  <section id="before">
+    <h2><span class="num">1</span>Before you go</h2>
+    <ul class="check">
+      <li><input type="checkbox" data-k="b1"><div><b>Text Sandy these questions</b> so you know which way her phone gets to the TV and what to bring.
+        <p class="msg" id="msgS">Hi Sandy! For Monday, a few quick questions so I bring the right stuff for the reindeer race: 1) Is your phone an iPhone or an Android (which model)? 2) What brand is the TV you want to use? A photo of the label on the back works. 3) Is anything plugged into it: Apple TV, Chromecast/Google TV, Roku, Fire TV? 4) Does the TV room get good Wi-Fi? 5) TV speakers or a soundbar? 6) Is there a power outlet near where your phone could sit? 7) About how many guests, and any kids? Thanks! Tom</p>
+        <button type="button" class="btnx" data-copy="msgS">Copy text</button> <span class="mute" data-out="msgS"></span></div></li>
+      <li><input type="checkbox" data-k="b2"><div><b>Use her answers to pick the way in</b> from the table in section 2, and pack the cable backup that fits her phone.</div></li>
+      <li><input type="checkbox" data-k="b3"><div><b>Pack:</b> a long charging cable for her phone, the right HDMI adapter (section 2) and an HDMI cable, a list of her guests' names if she has one, and your own phone with this page open.</div></li>
+      <li><input type="checkbox" data-k="b4"><div><b>Check the game is current:</b> open <a href="./">the game</a>; the title shows the version (v8.32.0 or later has the party picker).</div></li>
+    </ul>
+  </section>
+
+  <section id="how">
+    <h2><span class="num">2</span>How her phone gets to the TV</h2>
+    <p>Mirroring sends the phone's whole screen and its sound to the TV. Pick the first row that fits.</p>
+    <table class="pick">
+      <tr><th>Her phone + her TV</th><th>How</th></tr>
+      <tr><td><b>iPhone</b> + Apple TV, or a TV with <b>AirPlay</b> (many Samsung, LG, Vizio, Sony and Roku TVs from 2019 on; look for AirPlay in the TV's settings)</td><td>Swipe down from the top-right corner (older iPhones with a Home button: swipe up from the bottom) → <b>Screen Mirroring</b> → pick the TV. Type the code the TV shows.</td></tr>
+      <tr><td><b>Android</b> + Chromecast, Google TV, or a TV with Chromecast built in (many Sony, Hisense, TCL)</td><td>Swipe down twice from the top → <b>Cast</b> or <b>Screen cast</b> → pick the TV. Some phones need the Google Home app: device → <b>Cast my screen</b>.</td></tr>
+      <tr><td><b>Samsung phone</b> + Samsung TV</td><td>Quick settings → <b>Smart View</b> → pick the TV.</td></tr>
+      <tr><td><b>Android</b> + Roku or Fire TV</td><td>Often works as "Screen mirroring" (Samsung: Smart View). Roku: Settings → System → Screen mirroring → Prompt or Always allow. Fire TV: hold Home → Mirroring. Pixel phones can't do this one.</td></tr>
+      <tr><td><b>Nothing wireless works</b></td><td><b>Cable:</b> iPhone with a Lightning port → Apple Lightning Digital AV Adapter + HDMI cable. iPhone 15 or later → a USB-C to HDMI cable. Samsung Galaxy → a USB-C to HDMI cable (most other Androids, including Pixel 7 and older, can't send video over USB-C). Then pick that HDMI input on the TV.</td></tr>
+      <tr><td><b>Last resort</b></td><td>A laptop with an HDMI cable to the TV, game in Chrome, F11 for full screen.</td></tr>
+    </table>
+    <div class="tip"><b>Cable beats wireless</b>if her Wi-Fi is weak where the TV is: no lag, no dropouts. Get an adapter with a charging port, so the phone charges while it's connected.</div>
+  </section>
+
+  <section id="phone">
+    <h2><span class="num">3</span>Set up her phone</h2>
+    <div class="tip"><b>Let her do the tapping.</b>Hand her the phone and talk her through it. It's slower, but she has to do it alone on the 26th.</div>
+    <ul class="check">
+      <li><input type="checkbox" data-k="p1"><div><b>Open the game.</b> She opens her <b>Camera</b>, points it at this code and taps the link. Or types <b>tomkweb.github.io/reindeer-race</b>. iPhone: use <b>Safari</b>. Android: <b>Chrome</b>.
+        <div class="qrbox"><div id="qr" aria-label="QR code that opens tomkweb.github.io/reindeer-race"></div><span class="mute">tomkweb.github.io/<br>reindeer-race</span></div></div></li>
+      <li><input type="checkbox" data-k="p2"><div><b>Add it to the home screen.</b> iPhone: Share button (square with an up arrow) → <b>Add to Home Screen</b> → Add. Android: ⋮ menu → <b>Add to home screen</b> or <b>Install app</b>. It's called <b>Reindeer Dash</b>.
+        <div class="fix"><b>Why:</b>opened from the icon the game fills the whole screen, with no address bar showing on the TV.</div></div></li>
+      <li><input type="checkbox" data-k="p3"><div><b>Close the browser and open Reindeer Dash from the new icon.</b> From now on, the icon is the way in.
+        <div class="fix"><b>iPhone:</b>the icon keeps its own memory, separate from Safari. Type the guest names (section 5) <b>in the icon</b>, not in Safari, or they won't be there on the night.</div></div></li>
+      <li><input type="checkbox" data-k="p4"><div><b>Sound on.</b> Volume up. iPhone: the silent switch on the side off (no orange showing; on iPhone 15 Pro and later, the Action button). The game's sound starts on her first tap.</div></li>
+      <li><input type="checkbox" data-k="p5"><div><b>The announcer's voice.</b> He's British. To make sure the phone has a good voice even if the internet hiccups:
+        <ul>
+          <li>iPhone: Settings → Accessibility → Spoken Content → Voices → English → <b>English (UK)</b> → download <b>Daniel</b> or <b>Arthur</b>.</li>
+          <li>Android: Settings → search <b>Text-to-speech</b> → Google → settings ⚙ → Install voice data → <b>English (United Kingdom)</b>. Pick a male voice there for a male announcer.</li>
+        </ul></div></li>
+      <li><input type="checkbox" data-k="p6"><div><b>Show her Do Not Disturb</b> (iPhone: Focus). While mirroring, <b>every text and call shows on the TV</b>, so it goes on before the party.</div></li>
+      <li><input type="checkbox" data-k="p7"><div><b>Screen stays on.</b> The game keeps the screen awake by itself. If it still dims: iPhone Settings → Display &amp; Brightness → Auto-Lock → longer; Android Settings → Display → Screen timeout.</div></li>
+      <li><input type="checkbox" data-k="p8"><div><b>Rotation lock off,</b> so the race fills the TV when she turns the phone sideways.</div></li>
+    </ul>
+  </section>
+
+  <section id="tv">
+    <h2><span class="num">4</span>On the TV, for real</h2>
+    <ul class="check">
+      <li><input type="checkbox" data-k="t1"><div><b>Plug the phone in</b> where it'll sit on the night. 3D racing drains the battery fast.</div></li>
+      <li><input type="checkbox" data-k="t2"><div><b>Connect it to the TV</b> the way you picked in section 2, then turn the phone <b>sideways</b>.</div></li>
+      <li><input type="checkbox" data-k="t3"><div><b>Tap <span class="btn blue">🎤 Intro</span>:</b> the North Pole News interview doubles as the sound check. Sound should come from the TV (or soundbar), loud enough over a room of people. <span class="btn">Skip ⏭</span> ends it.
+        <div class="fix"><b>Picture but no sound?</b>Turn the TV up, check the silent switch, tap 🔊 in the game. With a soundbar, use the soundbar's remote.</div>
+        <div class="fix"><b>Crowd but no announcer?</b>The voice comes from the phone's speech engine: check the voice download in section 3, and that the phone is online.</div></div></li>
+      <li><input type="checkbox" data-k="t4"><div><b>Run a <span class="btn amber">🎓 Practice race</span></b> and watch it on the TV start to finish (about 2½ minutes). It never counts.
+        <div class="fix"><b>Choppy or laggy?</b>Close other apps, move the phone nearer the Wi-Fi router or Chromecast, or switch to the cable.</div></div></li>
+    </ul>
+  </section>
+
+  <section id="teach">
+    <h2><span class="num">5</span>Teach her the game</h2>
+    <p>She runs it, you watch. Use the real guest names if she has them; she can change them any time.</p>
+    <ul class="check">
+      <li><input type="checkbox" data-k="g1"><div><b>Pick how to play.</b> The first screen asks: <b>🎁 Family Sweepstake</b> (recommended: every guest is drawn a reindeer to cheer for) or <b>🏁 Just race</b>. Ignore Host options.
+        <img class="shot" src="guide/img/chooser.jpg" alt="The game's first screen: How are you playing tonight? Family Sweepstake or Just race"></div></li>
+      <li><input type="checkbox" data-k="g2"><div><b>Type the guests' names</b>, one per line, and tap <span class="btn gold">Save</span>. Teams work too: "The Kids", "Mom and Dad". With fewer than 9 names, people get more than one reindeer.
+        <img class="shot" src="guide/img/setup.jpg" alt="Party setup: Family Sweepstake chosen, guest names typed one per line, Save button"></div></li>
+      <li><input type="checkbox" data-k="g3"><div><b>The draw.</b> Who has which reindeer shows on the TV. Guests can snap a photo of it. <span class="btn">🎲 Draw again</span> reshuffles.
+        <img class="shot" src="guide/img/draw.jpg" alt="The draw: each reindeer with the guest who has it, and the Draw again button"></div></li>
+      <li><input type="checkbox" data-k="g4"><div><b>Start Race.</b> The top three show along the bottom with whose reindeer it is. Top-right buttons: 🔊 sound, <span class="btn">2×</span> speed, ⏸ pause.
+        <img class="shot" src="guide/img/race.jpg" alt="Mid-race: name pills over the top three reindeer with each guest's name, and the 1st 2nd 3rd strip along the bottom"></div></li>
+      <li><input type="checkbox" data-k="g5"><div><b>Results.</b> 1st scores 3 points, 2nd 2, 3rd 1, with the standings so far. Then <span class="btn blue">📺 Instant Replay</span>, <span class="btn gold">🎤 Winner Interview</span>, or <span class="btn gold">Race Again</span>, which deals a new draw.
+        <img class="shot" src="guide/img/results.jpg" alt="Results card: photo finish, finishing order, points scored and standings, then Instant Replay, Winner Interview and Race Again"></div></li>
+      <li><input type="checkbox" data-k="g6"><div><b>Late guest?</b> <span class="btn">⚙ Party</span> → add the name → Save. A new draw is dealt and everyone keeps their points.</div></li>
+      <li><input type="checkbox" data-k="g7"><div><b>How many races:</b> about 4 minutes each with the draw. 5 to 8 in an evening works; the top of the standings at the end could win a small prize (her call).</div></li>
+    </ul>
+  </section>
+
+  <section id="secret">
+    <h2><span class="num">6</span>Tell her in person</h2>
+    <details class="box"><summary><b>A surprise to tell Sandy out loud</b> (tap to show; not in her written guide, so guests can't spot it)</summary>
+      <p style="margin-top:.5rem">From race 2 on, now and then, <b>the Grinch</b> drops in near the finish and steals the race. Nobody scores that race; the results say "Blame the Grinch!". It never happens in race 1 or a practice race, and never twice in a row. Don't warn the guests: the surprise is the fun.</p>
+    </details>
+  </section>
+
+  <section id="leave">
+    <h2><span class="num">7</span>Before you leave</h2>
+    <ul class="check">
+      <li><input type="checkbox" data-k="l1"><div><b>She does a whole race alone:</b> open the icon, connect to the TV, sideways, Start Race, Race Again.</div></li>
+      <li><input type="checkbox" data-k="l2"><div><b>Clear Monday's test scores:</b> <span class="btn">⚙ Party</span> → <b>🧹 Clear scores (new evening)</b>. The names stay. Otherwise today's points are still there on the 26th.</div></li>
+      <li><input type="checkbox" data-k="l3"><div><b>Her guide:</b> open <a href="host.html">Race night guide</a> on her phone and add it to the home screen too (or bookmark it). It's also linked from <span class="btn">⚙ Party</span> → ❓ Race night guide.</div></li>
+      <li><input type="checkbox" data-k="l4"><div><b>Stop mirroring</b> together, so she's seen how (same menu, Stop Mirroring / Disconnect).</div></li>
+      <li><input type="checkbox" data-k="l5"><div><b>Book a 5-minute test call</b> a day or two before the 26th: she connects to the TV and runs a practice race while you're on the phone.</div></li>
+    </ul>
+  </section>
+
+  <section id="night">
+    <h2><span class="num">8</span>On the 26th</h2>
+    <ul class="check">
+      <li><input type="checkbox" data-k="n1"><div><b>Text her in the afternoon</b> (you'll be at Adam's in the evening):
+        <p class="msg" id="msgN">Reindeer race checklist for tonight 🦌 1) Phone charged and plugged in near the TV. 2) Do Not Disturb on. 3) Volume up (iPhone: silent switch off). 4) Open Reindeer Dash from its icon and connect to the TV. 5) Turn the phone sideways and tap Intro to check the sound. Your Race night guide has the rest. Have fun! Tom</p>
+        <button type="button" class="btnx" data-copy="msgN">Copy text</button> <span class="mute" data-out="msgN"></span></div></li>
+    </ul>
+  </section>
+
+  <footer>
+    <a href="./">← The game</a>
+    <a href="host.html">Race night guide →</a>
+  </footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+  // Ticks are kept on this phone only (localStorage), so the checklist survives closing the page.
+  const KEY = 'rrSetupChecks';
+  const boxes = [...document.querySelectorAll('.check input[type=checkbox]')];
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const show = () => {
+    boxes.forEach(b => b.closest('li').classList.toggle('done', b.checked));
+    document.getElementById('progress-text').textContent = `${boxes.filter(b => b.checked).length} of ${boxes.length} done`;
+  };
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.k];
+    b.addEventListener('change', () => { saved[b.dataset.k] = b.checked; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} show(); });
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!confirm('Clear all the ticks and start over?')) return;
+    saved = {}; try { localStorage.removeItem(KEY); } catch (e) {} boxes.forEach(b => b.checked = false); show();
+  });
+  show();
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const id = btn.dataset.copy, out = document.querySelector(`[data-out="${id}"]`);
+    try { await navigator.clipboard.writeText(document.getElementById(id).textContent); out.textContent = 'Copied'; }
+    catch (e) { out.textContent = 'Select the text and copy it'; }
+  }));
+  try { const q = qrcode(0, 'M'); q.addData('https://tomkweb.github.io/reindeer-race/'); q.make();
+        document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 0, scalable: true }); }
+  catch (e) { document.getElementById('qr').textContent = 'tomkweb.github.io/reindeer-race'; }
+</script>
+</body>
+</html>

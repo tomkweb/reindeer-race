@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Race night guide — Reindeer Dash</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Race guide">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="guide/guide.css">
+</head>
+<body>
+<!-- Dec 2026: the guide a host keeps for running the race at their own party with no one to help
+     (written for Sandy, 12/26). Linked from the game's ⚙ Party dialog, so it may be seen on the TV:
+     keep every surprise (the Grinch) OUT of this page. Nothing about the betting app either.
+     Ticks: localStorage "rrHostChecks". setup.html is the visit checklist that teaches it. -->
+<div class="page">
+
+  <header class="mast">
+    <a class="brand" href="./">🦌 The Reindeer Dash</a>
+    <h1>Race night guide</h1>
+    <p class="dek">Everything you need to run the reindeer races on your TV. Twenty minutes before guests arrive, go through Getting ready. The rest is here if you need it.</p>
+  </header>
+
+  <nav class="jump" aria-label="Sections"><a href="#ready">Getting ready</a><a href="#race">Each race</a><a href="#buttons">Buttons</a><a href="#fix">If something goes wrong</a></nav>
+
+  <div class="progress"><span id="progress-text">0 of 0 done</span><button type="button" id="reset">Start over</button></div>
+
+  <section id="ready">
+    <h2><span class="num">1</span>Getting ready (20 minutes)</h2>
+    <ul class="check">
+      <li><input type="checkbox" data-k="r1"><div><b>Plug your phone in</b> near the TV. The race uses a lot of battery.</div></li>
+      <li><input type="checkbox" data-k="r2"><div><b>Turn on Do Not Disturb</b> (iPhone: Focus). Otherwise texts and calls pop up on the TV for everyone to see.</div></li>
+      <li><input type="checkbox" data-k="r3"><div><b>Volume up.</b> iPhone: silent switch off.</div></li>
+      <li><input type="checkbox" data-k="r4"><div><b>Open Reindeer Dash</b> from its icon on your home screen.</div></li>
+      <li><input type="checkbox" data-k="r5"><div><b>Connect to the TV</b> the way Tom showed you:
+        <ul>
+          <li>iPhone: swipe down from the top-right corner → <b>Screen Mirroring</b> → your TV.</li>
+          <li>Android: swipe down twice from the top → <b>Cast</b>, <b>Screen cast</b> or <b>Smart View</b> → your TV.</li>
+          <li>Or plug in the cable, and pick that HDMI input with the TV remote.</li>
+        </ul></div></li>
+      <li><input type="checkbox" data-k="r6"><div><b>Turn your phone sideways</b> so the race fills the TV.</div></li>
+      <li><input type="checkbox" data-k="r7"><div><b>Tap <span class="btn blue">🎤 Intro</span></b> to check the sound: a reporter interviews Santa. It's a fun way to start the party, or tap <span class="btn">Skip ⏭</span>.</div></li>
+      <li><input type="checkbox" data-k="r8"><div><b>Guest names:</b> <span class="btn">⚙ Party</span> → Family Sweepstake → type everyone's names, one per line (teams like "The Kids" are fine) → <span class="btn gold">Save</span>. If old scores are there, tap <b>🧹 Clear scores (new evening)</b> first.</div></li>
+    </ul>
+  </section>
+
+  <section id="race">
+    <h2><span class="num">2</span>Each race</h2>
+    <ol class="steps">
+      <li><b>Read out the draw:</b> who has which reindeer. Guests can take a photo of the TV. Want a reshuffle? <span class="btn">🎲 Draw again</span>.</li>
+      <li><b>Tap <span class="btn gold">Start Race</span></b> (on the very first one you can do a <span class="btn amber">🎓 Practice race</span> instead: it never counts).</li>
+      <li><b>Cheer!</b> The top three show along the bottom of the screen, with whose reindeer each one is.</li>
+      <li><b>Results:</b> 1st scores 3 points, 2nd 2, 3rd 1. The standings so far are underneath.</li>
+      <li>If you like: <span class="btn blue">📺 Instant Replay</span> or <span class="btn gold">🎤 Winner Interview</span>.</li>
+      <li><b>Tap <span class="btn gold">Race Again</span>.</b> A new draw is dealt for the next race.</li>
+    </ol>
+    <div class="tip"><b>How many?</b>Each race takes about 4 minutes with the draw. Five to eight races makes a good evening. Whoever tops the standings at the end could win a small prize.</div>
+  </section>
+
+  <section id="buttons">
+    <h2><span class="num">3</span>The buttons</h2>
+    <div class="box">
+      <ul style="list-style:none">
+        <li style="margin:.3rem 0">🔊 <b>Sound</b> on and off (announcer and crowd).</li>
+        <li style="margin:.3rem 0"><span class="btn">2×</span> <b>Speed</b>: runs the race twice as fast.</li>
+        <li style="margin:.3rem 0">⏸ <b>Pause</b>, and ▶ to carry on.</li>
+        <li style="margin:.3rem 0"><span class="btn">⚙ Party</span> <b>Names and scores</b>: add a late guest (a new draw is dealt and everyone keeps their points), or clear the scores.</li>
+        <li style="margin:.3rem 0"><span class="btn">🎲 Draw again</span> <b>Reshuffle</b> who has which reindeer.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="fix">
+    <h2><span class="num">4</span>If something goes wrong</h2>
+    <div class="fix"><b>No sound at all:</b>turn the TV (or soundbar) up, check the phone's volume and silent switch, check 🔊 in the game isn't 🔇, then tap the screen once.</div>
+    <div class="fix"><b>Crowd but no announcer:</b>check the phone is on Wi-Fi. A yellow note at the top may say a voice failed; the next lines will use a backup voice.</div>
+    <div class="fix"><b>The TV shows nothing:</b>connect again from the same menu (Screen Mirroring / Cast). Still nothing? Use the cable.</div>
+    <div class="fix"><b>Choppy picture:</b>close other apps, and move the phone closer to the Wi-Fi router.</div>
+    <div class="fix"><b>The screen went dark or the game looks stuck:</b>close Reindeer Dash completely and open it again from the icon. Names and scores are saved on the phone, so nothing is lost.</div>
+    <div class="fix"><b>A call or text came through anyway:</b>Do Not Disturb isn't on. Swipe it away and turn Do Not Disturb on.</div>
+    <div class="fix"><b>Wrong names or want to start fresh:</b><span class="btn">⚙ Party</span> → fix the names → Save. <b>🧹 Clear scores</b> starts the points over.</div>
+    <div class="fix"><b>When you're done:</b>stop mirroring from the same menu (Stop Mirroring / Disconnect).</div>
+    <p class="mute" style="margin-top:.8rem">Stuck? Call or text Tom.</p>
+  </section>
+
+  <footer>
+    <a href="./">← Open the game</a>
+  </footer>
+</div>
+<script>
+  const KEY = 'rrHostChecks';
+  const boxes = [...document.querySelectorAll('.check input[type=checkbox]')];
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const show = () => {
+    boxes.forEach(b => b.closest('li').classList.toggle('done', b.checked));
+    document.getElementById('progress-text').textContent = `${boxes.filter(b => b.checked).length} of ${boxes.length} done`;
+  };
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.k];
+    b.addEventListener('change', () => { saved[b.dataset.k] = b.checked; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} show(); });
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!confirm('Clear all the ticks and start over?')) return;
+    saved = {}; try { localStorage.removeItem(KEY); } catch (e) {} boxes.forEach(b => b.checked = false); show();
+  });
+  show();
+</script>
+</body>
+</html>
