@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.35.0</title>
+<title>Reindeer Dash v8.36.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -159,6 +159,17 @@ canvas{display:block;}
 .pfRow img{width:auto;max-width:100%;max-height:34vh;height:auto;margin:0 auto;border-radius:8px;border:2px solid #f4c95d;display:block;}
 .orderGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:1.4rem;text-align:left;}
 @media (max-width:620px){.orderGrid{grid-template-columns:1fr;}}
+/* Two-column lists that read DOWN the left column, then the right (Tom, Dec 2026):
+   name, then guests/points right beside it (not pushed to the far edge) */
+.lt{align-self:start;width:100%;border-collapse:collapse;font-size:clamp(.8rem,1.4vw,1rem);text-align:left;font-family:'Fredoka',sans-serif;}
+.lt td{padding:.28rem .15rem;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle;}
+.lt td.pos{font-family:'Luckiest Guy',cursive;color:#f4c95d;width:2em;}
+.lt td.sw{width:1.3em;}
+.lt td.sw span{display:inline-block;width:.85em;height:.85em;border-radius:3px;vertical-align:-.1em;}
+.lt td.nm{font-weight:600;color:#e9eefc;white-space:nowrap;width:1%;min-width:var(--nmw,0);padding-right:1em;}
+.lt td.who{color:#f4c95d;font-weight:600;font-size:.92em;line-height:1.2;}
+.lt td.pts{color:#f4c95d;font-weight:700;}
+.ltHead{font-family:'Luckiest Guy',cursive;color:#f4c95d;letter-spacing:.04em;margin:.9rem 0 .3rem;font-size:clamp(.95rem,1.8vw,1.2rem);text-align:center;}
 .resultCard h2{font-family:'Luckiest Guy',cursive;color:#f4c95d;
   font-size:clamp(1.5rem,3.5vw,2.4rem);margin-bottom:.9rem;}
 .rrow{display:flex;align-items:center;gap:.6rem;padding:.28rem .15rem;
@@ -212,7 +223,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.35.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.36.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -269,7 +280,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.35.0';
+const VERSION='v8.36.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -2418,10 +2429,20 @@ function sweepStandings(max){
   return Object.entries(pts).map(([n,p])=>({n,pts:p.pts,wins:p.wins}))
     .sort((a,b)=>b.pts-a.pts||b.wins-a.wins||a.n.localeCompare(b.n)).slice(0,max||99);
 }
+// Rows split in two columns: first half down the left, the rest down the right
+// longest = the longest name, so both halves give the name column the same width
+function twoCols(rows, longest){
+  const h=Math.ceil(rows.length/2), t=r=>`<table class="lt"><tbody>${r.join('')}</tbody></table>`;
+  return `<div class="orderGrid" style="--nmw:${(.58*(longest||0)).toFixed(1)}em">${t(rows.slice(0,h))}${rows.length>h?t(rows.slice(h)):''}</div>`;
+}
 function standingsLine(max){
   const st=sweepStandings(max); if(!st.length || !party.races) return '';
-  return `<div class="pdStand">🏆 <b>Standings after ${party.races||0} race${party.races===1?'':'s'}:</b> `+
-    st.map((x,i)=>`${i+1}. ${escH(x.n)} ${x.pts}`).join(' · ')+'</div>';
+  let place=1;
+  const rows=st.map((x,i)=>{
+    if(i && (x.pts!==st[i-1].pts || x.wins!==st[i-1].wins)) place=i+1;   // ties share a place
+    return `<tr><td class="pos">${place}</td><td class="nm">${escH(x.n)}</td><td class="pts">${x.pts} pt${x.pts===1?'':'s'}</td></tr>`;
+  });
+  return `<div class="ltHead">🏆 Overall standings after ${party.races} race${party.races===1?'':'s'}</div>`+twoCols(rows, Math.max(...st.map(x=>x.n.length)));
 }
 function sweepHTML(){
   if(!(party.names||[]).length)
@@ -3606,19 +3627,11 @@ function showResults(){
   const order=[...deerObjs].filter(Boolean).sort((a,b)=>a.place-b.place);
   // Guests on each runner: the draw THIS race used (sweepAward redraws after scoring)
   const sw=sweepAward();
-  const guests=n=>{ const b=(sw&&sw.map) ? (sw.map[n]||[]) : backers(n); return b.length?`<span class="who">${escH(b.join(', '))}</span>`:''; };
-  let rows=order.map(d=>`<div class="rrow">
-    <span class="pos">${d.place}</span>
-    <span class="swatch" style="background:${SILKS[NAMES.indexOf(d.name)]}"></span>
-    <span class="nm">${d.name}${d.name==='Rudolph'?' 🔴':''}</span>${guests(d.name)}
-  </div>`).join('');
-  if(grinch && grinch.place===1){
-    rows=`<div class="rrow">
-      <span class="pos">1</span>
-      <span class="swatch" style="background:#2f9e44"></span>
-      <span class="nm">The Grinch 💚</span>
-    </div>`+rows;
-  }
+  const guests=n=>{ const b=(sw&&sw.map) ? (sw.map[n]||[]) : backers(n); return escH(b.join(', ')); };
+  const row=(pos,col,nm,who)=>`<tr><td class="pos">${pos}</td><td class="sw"><span style="background:${col}"></span></td><td class="nm">${nm}</td><td class="who">${who}</td></tr>`;
+  const rowList=order.map(d=>row(d.place, SILKS[NAMES.indexOf(d.name)], d.name+(d.name==='Rudolph'?' 🔴':''), guests(d.name)));
+  if(grinch && grinch.place===1) rowList.unshift(row(1,'#2f9e44','The Grinch 💚',''));
+  const rows=`<div class="ltHead">${lastRacePractice?'🎓 Practice race results':'Race '+raceCount+' results'}</div>`+twoCols(rowList, 9);
   const winnerName = raceWinner() ? raceWinner().name : order[0].name;
   // Photo finish strip — noses at the line
   const photos = photoFinish.map(p=>
@@ -3629,7 +3642,7 @@ function showResults(){
   const photoBlock = photos ?
     `<div style="margin:.6rem 0 .2rem"><div style="font-size:.78rem;letter-spacing:.12em;color:#7884a8;margin-bottom:2px">📸 PHOTO FINISH</div><div class="pfRow">${photos}</div></div>` : '';
   overlay.innerHTML=`<div class="card"><div class="resultCard">
-    <h2>🏆 ${winnerName} wins!</h2>${photoBlock}<div class="orderGrid">${rows}</div>${sweepResultsHTML()}
+    <h2>🏆 ${winnerName} wins!</h2>${photoBlock}${rows}${sweepResultsHTML()}
     <div class="credit">Model: "Deer Animation" by DarryleH · CC-BY-4.0 · sketchfab.com · Crowd audio: Gregor Quendel · CC-BY-4.0 · ${VERSION}</div>
     <div style="margin-top:1.1rem">
       ${replayFrames.length>1?'<button class="bigBtn" id="replayBtn" style="display:block;margin-bottom:.7rem;background:linear-gradient(180deg,#7cc4f0,#3f8fc4);box-shadow:0 6px 0 #1d5a85">📺 Instant Replay</button>':''}
@@ -3643,7 +3656,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.35.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.36.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
