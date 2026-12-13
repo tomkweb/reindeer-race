@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.34.0</title>
+<title>Reindeer Dash v8.35.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -212,7 +212,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.34.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.35.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -269,7 +269,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.34.0';
+const VERSION='v8.35.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -2412,12 +2412,14 @@ function sweepDraw(){
   party.draw={race:(party.races||0)+1, map, at:Date.now()};
   partySave();
 }
+// Every guest, 0 points included (Tom, Dec 2026: show all, not just the top 5)
 function sweepStandings(max){
-  return Object.entries(party.points||{}).map(([n,p])=>({n,pts:p.pts,wins:p.wins}))
+  const pts=Object.assign({}, ...(party.names||[]).map(n=>({[n]:{pts:0,wins:0}})), party.points||{});
+  return Object.entries(pts).map(([n,p])=>({n,pts:p.pts,wins:p.wins}))
     .sort((a,b)=>b.pts-a.pts||b.wins-a.wins||a.n.localeCompare(b.n)).slice(0,max||99);
 }
 function standingsLine(max){
-  const st=sweepStandings(max); if(!st.length) return '';
+  const st=sweepStandings(max); if(!st.length || !party.races) return '';
   return `<div class="pdStand">🏆 <b>Standings after ${party.races||0} race${party.races===1?'':'s'}:</b> `+
     st.map((x,i)=>`${i+1}. ${escH(x.n)} ${x.pts}`).join(' · ')+'</div>';
 }
@@ -2428,7 +2430,7 @@ function sweepHTML(){
   const rows=NAMES.map((n,i)=>`<tr><td class="nm"><span class="t3sw" style="display:inline-block;vertical-align:-.12em;margin-right:.45em;background:${SILKS[i]}"></span>${n}</td>`+
     `<td class="own">${escH((party.draw.map[n]||[]).join(', '))}</td></tr>`).join('');
   return `<div class="pdHead">🎩 The Draw · Race ${party.draw.race}<span class="pdPool"><button class="pdBtn" onclick="sweepRedraw()">🎲 Draw again</button></span></div>`+
-    `<table class="pdTbl sw">${rows}</table>`+standingsLine(6)+
+    `<table class="pdTbl sw">${rows}</table>`+standingsLine()+
     `<div class="pdStand" style="font-size:.8em;opacity:.8">1st 3 points · 2nd 2 · 3rd 1</div>`;
 }
 function sweepRedraw(){ sweepDraw(); renderPaddock(); }
@@ -2456,7 +2458,7 @@ function sweepResultsHTML(){
   const r=sweepAward(); if(!r) return '';
   const head = r.grinch ? '💚 The Grinch won, so nobody scores this race. Blame the Grinch!'
     : '🎁 '+r.scored.map(x=>`<b>${escH(x.name)}</b> +${x.pts} (${x.deer})`).join(' · ');
-  return `<div class="pdStand" style="margin:.5rem 0 .2rem">${head}</div>`+standingsLine(5);
+  return `<div class="pdStand" style="margin:.5rem 0 .2rem">${head}</div>`+standingsLine();
 }
 function partyChooserHTML(){
   return `<div class="pdHead">🎄 How are you playing tonight?</div>
@@ -3641,7 +3643,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.34.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.35.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
