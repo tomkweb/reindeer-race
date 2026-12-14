@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.36.1 (version string appears in exactly 4 places —
+- **Current version:** v8.36.2 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -362,7 +362,7 @@ Changing STR/TR requires auditing every camera position and camera.far.
 - Same engine (`startShow(kind)`, kind 'pre' | 'win'; `intro.star` is the
   featured runner). Winner's circle at `WIN_SPOT` (z=24, just past the line);
   Santa presents the Golden Carrot (gold prop, raised on his presenting line).
-- `JOCKEYS` (NAMES order): Pepper Minstix, Sugarplum Mary, Shinny Upatree,
+- `JOCKEYS` (NAMES order; Tom confirmed all 9 on 2026-12-13): Pepper Minstix, Sugarplum Mary, Shinny Upatree,
   Alabaster Snowball, Wunorse Openslae, Bushy Evergreen (popular elf lore),
   Jingle Jangleton, Tinsel Twinkletoes (ours), Hermey. Each jockey gets a
   slightly different voice pitch.
@@ -478,8 +478,6 @@ headless rAF throttling makes live-race timing useless. Syntax-check the
 main script block with node vm before every delivery.
 
 ## Open items
-- WAITING ON TOM: confirm the 8 non-Hermey jockey names (`JOCKEYS`) —
-  proposed, never confirmed
 - OFFERED, not chosen: pre-recorded voices (generate interview lines — and
   stitched announcer pieces — as audio files) so voices can't fail on the
   night; would need a TTS tool (installing `edge-tts` was blocked by the
