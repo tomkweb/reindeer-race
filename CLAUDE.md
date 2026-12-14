@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.36.2 (version string appears in exactly 4 places —
+- **Current version:** v8.36.3 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -525,6 +525,14 @@ main script block with node vm before every delivery.
   v8.14.0: dropped #480755 entirely — one woman's rising held "wooo"
   (~740→1240 Hz, >1s) read as a siren. Screen new clips for sustained tones
   (spectral-peak runs ≥0.3s in 350-1600 Hz) before using them.
+  v8.36.3 (Tom: "sounds like a soccer game with rhythmic chanting"): the clips
+  held stadium chants: cheer + surge open with a ~2.4s male da-da-da-DA chant
+  (55-360 Hz) — cheer plays at the gates AND in the intro/interviews; roar had
+  a 1s chant at 0.6-2.35s (300/520 Hz); the bed loop had sustained sung "ooo"
+  notes. All five clips were re-processed (STFT: sustained-tone bins cut up to
+  -22 dB, HPSS-style, loops processed circularly; plus a -54 dB band cut over
+  each chant window; RMS kept equal). Screen new clips for chants: look at a
+  0-1200 Hz spectrogram of the first seconds for blocky repeated bars.
   Never rip audio from broadcasts (e.g. NBC Derby on YouTube) — the repo is public
 
 ## Related project
