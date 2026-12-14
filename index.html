@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.36.3</title>
+<title>Reindeer Dash v8.37.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -223,7 +223,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.36.3</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.37.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -280,7 +280,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.36.3';
+const VERSION='v8.37.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -483,11 +483,11 @@ function say(txt, opts={}){
     const u=new SpeechSynthesisUtterance(text);
     const v=ttsVoice(ann.voice,'en-GB',true,opts._avoid);
     if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-GB';
-    // High-energy caller: brisk (~3 words/s, like real callers, who don't
+    // High-energy caller, but unhurried on names (v8.37.0 rate ~1.0-1.08; real callers hold ~3 words/s and don't
     // speed up much at the finish) and pitched up from the first call, climbing
     // toward a near-octave shout at the wire — excitement is carried by pitch.
     const r=opts.rate||1.15, p=opts.pitch||1.05;
-    u.rate=1.15+Math.min(0.1,Math.max(0,(r-1.1)*0.3));
+    u.rate=1.0+Math.min(0.08,Math.max(0,(r-1.1)*0.25));   // v8.37.0: was 1.15-1.25 — Tom: names went by too fast
     u.pitch=Math.min(1.9, 1.15+Math.max(0,p-1)*2.0); u.volume=1;
     const me={pri}; ann.cur=me;
     const failed=ttsGuard(u, v, bad=>{ if(ann.cur===me){ ann.cur=null; say(text, Object.assign({},opts,{force:true,_avoid:bad})); } });
@@ -562,7 +562,7 @@ function announcerUpdate(){
   // ── the closer's run, called the moment it charges into the places ──
   if(!F.closer3 && dramaCloser && !dramaCloser.finished && frac>0.70){
     const cr=ord.indexOf(dramaCloser);
-    if(cr>=1 && cr<=2){ F.closer3=true; crowdRoar('surge',0.7);
+    if(cr>=1 && cr<=2){ F.closer3=true; crowdRoar('surge',1.4); crowd.level=Math.max(crowd.level,0.85); crowd.noDuckUntil=raceTime+3;
       say(pick([`Here comes ${dramaCloser.name}, FLYING on the outside!`,
         `${dramaCloser.name} has found another gear!`,
         `Out of nowhere, ${dramaCloser.name} is charging!`]),{pri:3,rate:1.42,pitch:1.32}); }
@@ -641,7 +641,7 @@ function announcerUpdate(){
 const crowd={ctx:null, out:null, shotBus:null, bed:null, excited:null, shots:{}, level:0, started:false, preT:0};
 // Overall crowd volume. Kept well under the announcer: speechSynthesis can't be
 // boosted past volume 1, so the crowd has to sit low for the calls to cut through.
-const CROWD_VOL=0.35, CROWD_DUCK=0.4, SHOT_DUCK=0.8;  // roars barely duck — they ARE the moment
+const CROWD_VOL=0.35, CROWD_DUCK=0.6, SHOT_DUCK=0.8;  // v8.37.0 duck 0.4→0.6: Tom found the race crowd too soft  // roars barely duck — they ARE the moment
 // Built during model loading so the Race tap never stalls. Silent until the
 // first Race tap: browsers may auto-start a new AudioContext on sites you visit
 // often, so suspend it explicitly and keep the master at 0 until crowd.started.
@@ -703,7 +703,7 @@ function crowdUpdate(){
     // Broadcast audio sits fairly level for most of the race and builds
     // ~6-8 dB from the final turn, peaking right at the line
     const b=Math.max(0,Math.min(1,(frac-0.62)/0.33));
-    tgt = finishCounter>0 ? 0.6 : 0.28+0.47*b*b*(3-2*b);
+    tgt = finishCounter>0 ? 0.7 : 0.45+0.4*b*b*(3-2*b);   // v8.37.0: base 0.28→0.45 (too soft until the surge)
     tgt = Math.max(tgt, 0.8-0.12*raceTime);   // gates-open roar carries ~4s, then settles
   } else tgt = intro.active ? 0.04 : 0.12;   // interview: crowd way down so voices cut through / results & title
   if(!preRace) crowd.preT=0;
@@ -713,7 +713,7 @@ function crowdUpdate(){
   crowd.excited.gain.setTargetAtTime(0.7*Math.max(0,(L-0.2)/0.8), t, 0.1);
   // Master: mute with the 🔊 button; duck under the announcer so calls stay clear
   let m=(ann.on && crowd.started)?CROWD_VOL:0, ms=m;
-  const noDuck = racing && raceTime<3.5;   // let the break roar over "And they're off!"
+  const noDuck = racing && (raceTime<3.5 || raceTime<(crowd.noDuckUntil||0));   // let the break/surge roar over the calls
   try{ if(m && !noDuck && window.speechSynthesis && speechSynthesis.speaking){ m*=CROWD_DUCK; ms*=SHOT_DUCK; } }catch(e){}
   if(intro.active){ ms*=0.4; }                // interview cheers stay under the voices
   crowd.out.gain.setTargetAtTime(m, t, 0.25);
@@ -1906,6 +1906,7 @@ function setupDeer(deerScene, runClip, idleClip, idx){
 // ── RACE SETUP ────────────────────────────────────────────────────────────────
 function configureRace(){
   raceStats={};
+  crowd.noDuckUntil=0;   // raceTime restarts at 0 each race
   top3Hide();
   raceTime=0; finishCounter=0; finishedAll=false; postTimer=0;
   paused=false; if(typeof pauseBtn!=='undefined') pauseBtn.textContent='⏸';
@@ -3656,7 +3657,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.36.3</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.37.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>

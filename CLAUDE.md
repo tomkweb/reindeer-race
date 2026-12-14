@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.36.3 (version string appears in exactly 4 places —
+- **Current version:** v8.37.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -69,8 +69,8 @@ transcribed; audio + frames measured locally, nothing from it committed):
   is whatever the phone's Google TTS en-GB voice is set to (system setting).
 - **Pacing:** real callers hold ~3 words/s the whole race and do *not* speed up
   at the finish. Excitement is pitch (calm F0 ~120-135 Hz → ~230-265 Hz at the
-  wire, nearly an octave) and volume. `say()` keeps rate brisk and near-flat
-  (1.15-1.25) and maps call-site pitch onto 1.15-1.9 — Tom wants a high-energy,
+  wire, nearly an octave) and volume. `say()` keeps rate near-flat
+  (1.0-1.08 since v8.37.0 — Tom: at 1.15-1.25 the names went by too fast) and maps call-site pitch onto 1.15-1.9 — Tom wants a high-energy,
   higher-pitched caller (v8.9.0), not a low baritone.
 - **Sync (v8.12.0):** `say()` is priority-aware — pri 1 colour (idle only),
   pri 2 lead change, pri 3 landmark, pri 4/force (break, Grinch, winner) cuts
@@ -502,8 +502,10 @@ main script block with node vm before every delivery.
   wire. Clips were cut from Gregor Quendel's "Free Crowd Cheering Sounds"
   (opengameart.org) with 3s equal-power loop crossfades; loops skip 50ms at
   each end for MP3 padding. 🔊 mutes both. Crowd must stay clearly UNDER the
-  announcer (Tom's call): master `CROWD_VOL` 0.35, ducked ×`CROWD_DUCK` 0.4
-  while speaking. Silent until the first Race tap (`crowd.started`; context
+  announcer (Tom's call): master `CROWD_VOL` 0.35, ducked ×`CROWD_DUCK` 0.6
+  while speaking (0.4 until v8.37.0). v8.37.0 (Tom: too soft until the surge,
+  surge could be louder): race level 0.45→0.85 (was 0.28→0.75), surge one-shot
+  1.4 (was 0.7) + level jump + 3s without ducking (`crowd.noDuckUntil`). Silent until the first Race tap (`crowd.started`; context
   suspended at load because Chrome auto-runs AudioContexts on familiar sites).
   Pre-race it starts soft and swells through the lineup + 3-2-1 countdown,
   peaking as the gates open (`crowd.preT`).
