@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.38.0 (version string appears in exactly 4 places —
+- **Current version:** v8.39.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -506,11 +506,19 @@ main script block with node vm before every delivery.
   while speaking (0.4 until v8.37.0). v8.37.0 (Tom: too soft until the surge,
   surge could be louder): race level 0.45→0.85 (was 0.28→0.75), surge one-shot
   1.4 (was 0.7) + 3s without ducking (`crowd.noDuckUntil`).
-  v8.38.0 (Tom): the crowd holds 0.45 until the turn into the homestretch
-  (`SEG.home`), then builds slowly and harder toward the line
-  (0.45+0.5·b^1.6, b = SEG.home→0.99), 0.95 once they finish. The surge no
-  longer jumps the level — the build belongs to the homestretch. The
-  homestretch call is `force` so it is always spoken. Silent until the first Race tap (`crowd.started`; context
+  v8.38.0/v8.39.0 (Tom): the crowd holds steady until the turn into the
+  homestretch (`SEG.home`), then builds evenly to the wire: `crowd.build`
+  (B = b linear, b = SEG.home→0.99, 1 once they finish) boosts BOTH beds
+  ×(1+1.3B) — the bed saturates at L≈0.33, so raising L alone gave only ~+3 dB
+  and Tom heard no build. The announcer duck eases with B. A
+  DynamicsCompressor limiter sits before the destination. The closer's charge
+  plays NO one-shot any more (the surge clip bumped up and died away mid-turn;
+  `crowd_surge.mp3` is loaded but unused). The bed/excited loops were
+  loudness-levelled (2.5s window, circular) — the bed swung ~6 dB on its 23s
+  cycle, which read as swells mid-race. The homestretch call is `force`.
+  MEASURED in a real race (Playwright headed Chrome, AnalyserNode tapped on
+  crowd.out + shotBus, logged every 0.2s; probe injected before `init();`):
+  steady -39 dB ±0.5 mid-race, -38.6 at the homestretch → -24 at the wire. Silent until the first Race tap (`crowd.started`; context
   suspended at load because Chrome auto-runs AudioContexts on familiar sites).
   Pre-race it starts soft and swells through the lineup + 3-2-1 countdown,
   peaking as the gates open (`crowd.preT`).
