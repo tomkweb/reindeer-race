@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.37.0</title>
+<title>Reindeer Dash v8.38.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -223,7 +223,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.37.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.38.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -280,7 +280,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.37.0';
+const VERSION='v8.38.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -552,7 +552,8 @@ function announcerUpdate(){
       `Around the far turn they go, ${ld.name} still in front!`]); },L3)) named(); }
   if(!F.home && frac>=SEG.home){ F.home=true;
     if(say(()=>{ const o=topN(2), ld=o[0]; return pick([`They turn for home! ${o[0].name} from ${o[1].name}!`,
-      `DOWN THE STRETCH THEY COME! ${o[0].name} and ${o[1].name}!`]); },{pri:3,rate:1.42,pitch:1.32})) named(); }
+      `DOWN THE STRETCH THEY COME! ${o[0].name} and ${o[1].name}!`,
+      `Into the homestretch! ${o[0].name} leads ${o[1].name}!`]); },{force:true,rate:1.42,pitch:1.32})) named(); }   // always called (v8.38.0)
   if(!F.furlong && frac>=0.90){ F.furlong=true;
     if(say(()=>`A furlong to go, ${leader().name} in front!`,{pri:3,rate:1.3,pitch:1.3})) named(); }
   if(!F.final && frac>=0.95){ F.final=true;
@@ -562,7 +563,7 @@ function announcerUpdate(){
   // ── the closer's run, called the moment it charges into the places ──
   if(!F.closer3 && dramaCloser && !dramaCloser.finished && frac>0.70){
     const cr=ord.indexOf(dramaCloser);
-    if(cr>=1 && cr<=2){ F.closer3=true; crowdRoar('surge',1.4); crowd.level=Math.max(crowd.level,0.85); crowd.noDuckUntil=raceTime+3;
+    if(cr>=1 && cr<=2){ F.closer3=true; crowdRoar('surge',1.4); crowd.noDuckUntil=raceTime+3;   // no level jump: the build starts at the homestretch
       say(pick([`Here comes ${dramaCloser.name}, FLYING on the outside!`,
         `${dramaCloser.name} has found another gear!`,
         `Out of nowhere, ${dramaCloser.name} is charging!`]),{pri:3,rate:1.42,pitch:1.32}); }
@@ -700,10 +701,10 @@ function crowdUpdate(){
   else if(racing){
     const ld=leader();
     const frac=ld?Math.max(0,Math.min(1,(ld.progress-P_GATE)/1.25)):0;
-    // Broadcast audio sits fairly level for most of the race and builds
-    // ~6-8 dB from the final turn, peaking right at the line
-    const b=Math.max(0,Math.min(1,(frac-0.62)/0.33));
-    tgt = finishCounter>0 ? 0.7 : 0.45+0.4*b*b*(3-2*b);   // v8.37.0: base 0.28→0.45 (too soft until the surge)
+    // Level through the race; from the turn into the homestretch the crowd
+    // builds slowly, then harder as they near the line (v8.38.0, Tom)
+    const b=Math.max(0,Math.min(1,(frac-SEG.home)/(0.99-SEG.home)));
+    tgt = finishCounter>0 ? 0.95 : 0.45+0.5*Math.pow(b,1.6);
     tgt = Math.max(tgt, 0.8-0.12*raceTime);   // gates-open roar carries ~4s, then settles
   } else tgt = intro.active ? 0.04 : 0.12;   // interview: crowd way down so voices cut through / results & title
   if(!preRace) crowd.preT=0;
@@ -3657,7 +3658,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.37.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.38.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>

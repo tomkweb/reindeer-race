@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.37.0 (version string appears in exactly 4 places —
+- **Current version:** v8.38.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -505,7 +505,12 @@ main script block with node vm before every delivery.
   announcer (Tom's call): master `CROWD_VOL` 0.35, ducked ×`CROWD_DUCK` 0.6
   while speaking (0.4 until v8.37.0). v8.37.0 (Tom: too soft until the surge,
   surge could be louder): race level 0.45→0.85 (was 0.28→0.75), surge one-shot
-  1.4 (was 0.7) + level jump + 3s without ducking (`crowd.noDuckUntil`). Silent until the first Race tap (`crowd.started`; context
+  1.4 (was 0.7) + 3s without ducking (`crowd.noDuckUntil`).
+  v8.38.0 (Tom): the crowd holds 0.45 until the turn into the homestretch
+  (`SEG.home`), then builds slowly and harder toward the line
+  (0.45+0.5·b^1.6, b = SEG.home→0.99), 0.95 once they finish. The surge no
+  longer jumps the level — the build belongs to the homestretch. The
+  homestretch call is `force` so it is always spoken. Silent until the first Race tap (`crowd.started`; context
   suspended at load because Chrome auto-runs AudioContexts on familiar sites).
   Pre-race it starts soft and swells through the lineup + 3-2-1 countdown,
   peaking as the gates open (`crowd.preT`).
