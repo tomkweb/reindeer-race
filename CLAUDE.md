@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.40.0 (version string appears in exactly 4 places —
+- **Current version:** v8.42.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -214,9 +214,10 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   - v8.33.0 (Tom: room for longer/more names): each pill shows up to 4 backers
     (+N beyond), the names line wraps, and a pill is capped at a third of the
     screen width so all three always fit.
-- **v8.40.0 (Tom, Family Sweepstake only):** `tagCount()` = 5 pills + 5 strip chips, and
+- **v8.40.0, all three party modes since v8.42.0 (Tom):** `tagCount()` = 5 pills + 5 strip chips, and
   all 9 pills with ALL their guests along the backstretch (`SEG.back`→`SEG.far`; the strip
-  stays at 5). Race-only and Betting party stay at 3. Landscape: one row, font shrunk to fit;
+  stays at 5). Betting party lists up to 6 bettors per pill there (a guest can bet on
+  many runners), then +N; just-race pills show the reindeer name only. Landscape: one row, font shrunk to fit;
   upright phone: rows of 3, leaders on top (`tagRowLine` per line). Pills never leave the
   screen; a runner behind the lens keeps its pill without a wedge.
 - History: v8.26 big 3D pills + dots → v8.27 numbered, others hidden →
@@ -413,7 +414,7 @@ Changing STR/TR requires auditing every camera position and camera.far.
   renderer termination") — pre-existing, not the crowd. Use a fixed-vantage
   `__VIEW` override in the test page to inspect the stand.
 
-## Realistic look (v8.41.0, branch `realistic-look`, NOT live until Tom OKs it)
+## Realistic look (v8.41.0, live since v8.42.0, 2026-12-23; Tom approved)
 Tom (12/23/26): "more realistic, less game like". All procedural, no downloads:
 - REALISM KIT block: `noiseMap()` = one mip-mapped tileable noise texture that drives
   everything; `detail(mat,key,space,{col,nrm,emi})` patches a standard material (each needs its
