@@ -413,6 +413,20 @@ Changing STR/TR requires auditing every camera position and camera.far.
   renderer termination") — pre-existing, not the crowd. Use a fixed-vantage
   `__VIEW` override in the test page to inspect the stand.
 
+## Realistic look (v8.41.0, branch `realistic-look`, NOT live until Tom OKs it)
+Tom (12/23/26): "more realistic, less game like". All procedural, no downloads:
+- REALISM KIT block: `noiseMap()` = one mip-mapped tileable noise texture that drives
+  everything; `detail(mat,key,space,{col,nrm,emi})` patches a standard material (each needs its
+  own `key`: it is the shader cache key). Ground octaves are rotated (R1/R2) or a grid shows.
+- Deer: `coatMat` caribou pattern from the bind pose, `antlerMat`, and `addFur` = 8 fur shells,
+  one shared geometry, PC only (`HQ`), shown only in close shots with FX on (`furUpdate`).
+- `makeElf` rebuilt (scale 1.85, was 2.2; curved saddle cloth), `makeFir` trees, `turfMat` /
+  `snowBankMat` / `dirtMat` ground, clouds + forest ridges in SKY_FS, `kickUpdate` dirt/snow,
+  winter-coat crowd (~3,300 on PC, ~1,650 on phones).
+- Phones (`HQ` false): no fur, no ground bumps; `fpsGuard` lowers resolution under 33 fps.
+- Measured on Tom's PC: 60 fps at 1920x1080 with FX. No real phone tested yet.
+- Santa, Adam and the Grinch keep their old simple shapes (only the cloth texture is new).
+
 ## Look / rendering (v8.20.0 — Tom: "overall cheap look on PC browser")
 - ACES filmic tone mapping (`LOOK_EXPOSURE`), gradient sky dome that follows
   the camera, and a PMREM environment map from a LINEAR copy of the sky

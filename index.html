@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.40.0</title>
+<title>Reindeer Dash v8.41.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -227,7 +227,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.40.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.41.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -284,9 +284,9 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.40.0';
+const VERSION='v8.41.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
-const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
+const COLORS=['#a87d52','#8f6440','#c09a6c','#74523a','#ab8a62','#86603f','#cdb48c','#664a36','#8c4128'];   // natural reindeer coats (sRGB); Rudolph a red-brown
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
 const SILKS=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00','#00acc1','#ec407a','#f5f5f5'];
 const ELF_COLORS=SILKS;
@@ -788,8 +788,8 @@ pauseBtn.addEventListener('click',()=>{
 // Colours authored as hex are sRGB; r128 treats material hex as LINEAR, which
 // is why everything read pastel. linearize() converts a subtree's materials
 // once (flagged in userData so shared materials aren't converted twice).
-const SKY={zen:0x3f73b8, hor:0xc9dcef, gnd:0x6d5a48};   // sRGB
-const LOOK_EXPOSURE=0.85, LOOK_HEMI=0.3, LOOK_SUN=2.6, LOOK_ENV=0.55;
+const SKY={zen:0x4d78a8, hor:0xd3dce4, gnd:0x8d8f94};   // sRGB
+const LOOK_EXPOSURE=0.92, LOOK_HEMI=0.26, LOOK_SUN=2.35, LOOK_ENV=0.62;
 let skyDome=null;
 function linearize(root){
   root.traverse(n=>{
@@ -810,11 +810,23 @@ function srgbTex(t){ t.encoding=THREE.sRGBEncoding; return t; }
 // LOOK_ENV, is prefiltered into the environment map.
 const SKY_VS=`varying vec3 vD; void main(){ vD=normalize(position);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
-const SKY_FS=`uniform vec3 zen,hor,gnd,sunDir; varying vec3 vD;
+const SKY_FS=`uniform vec3 zen,hor,gnd,sunDir; uniform sampler2D uNoise; varying vec3 vD;
   void main(){ vec3 d=normalize(vD); float h=d.y;
     vec3 c = h>0.0 ? mix(hor,zen,pow(clamp(h,0.0,1.0),0.6))
                    : mix(hor,gnd,clamp(-h*6.0,0.0,1.0));
     float s=max(dot(d,sunDir),0.0);
+    // thin winter cloud, brighter toward the sun
+    vec2 cu=d.xz/(max(h,0.0)+0.22);
+    float cl=texture2D(uNoise,cu*0.055).r*0.55+texture2D(uNoise,cu*0.16+0.3).r*0.3+texture2D(uNoise,cu*0.45).g*0.15;
+    cl=smoothstep(0.42,0.72,cl)*smoothstep(0.02,0.20,h);
+    c=mix(c,hor*(0.97+0.10*pow(s,4.0))+vec3(0.02,0.012,0.0),cl*0.8);
+    // two hazy ridges of forest on the horizon
+    vec2 a=normalize(d.xz+1e-5);
+    float r1=0.030+0.034*texture2D(uNoise,a*0.23).r+0.006*texture2D(uNoise,a*3.1).g;
+    float r2=0.012+0.022*texture2D(uNoise,a*0.41+0.5).r+0.007*texture2D(uNoise,a*5.3).g;
+    float up=smoothstep(-0.012,0.006,h);
+    c=mix(c,hor*vec3(0.76,0.82,0.88),up*(1.0-smoothstep(r1-0.0015,r1+0.0015,h))*0.75);
+    c=mix(c,hor*vec3(0.50,0.57,0.58),up*(1.0-smoothstep(r2-0.0012,r2+0.0012,h))*0.75);
     c += vec3(1.0,0.93,0.8)*(pow(s,500.0)*0.8 + pow(s,10.0)*0.12);
     gl_FragColor=vec4(c,1.0);
     #ifdef ENV_PASS
@@ -826,7 +838,7 @@ function skyMat(lin,gain){
   return new THREE.ShaderMaterial({side:THREE.BackSide, depthWrite:false, fog:false, toneMapped:false,
     // Display dome: below the horizon stays horizon colour (it only shows past the
     // ground's far clip, and must melt into the fog); the env copy gets real ground
-    uniforms:{zen:{value:col(SKY.zen)}, hor:{value:col(SKY.hor)}, gnd:{value:col(lin?SKY.gnd:SKY.hor)},
+    uniforms:{uNoise:{value:noiseMap()}, zen:{value:col(SKY.zen)}, hor:{value:col(SKY.hor)}, gnd:{value:col(lin?SKY.gnd:SKY.hor)},
               sunDir:{value:SUN_OFF.clone().normalize()}},
     // ENV_PASS: PMREM renders into an RGBE target, so the output must be encoded
     defines:lin?{ENV_PASS:''}:{}, vertexShader:SKY_VS, fragmentShader:SKY_FS});
@@ -844,23 +856,282 @@ function buildSky(){
   scene.environment=pm.fromScene(envScene,0.02).texture;
   pm.dispose();
 }
-// Tileable noise texture painted on a canvas: base colour + soft blotches
-function noiseTex(w,h,base,spots,n,rmin,rmax,rep){
-  const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
-  const c=cv.getContext('2d'); c.fillStyle=base; c.fillRect(0,0,w,h);
-  for(let i=0;i<n;i++){
-    const x=Math.random()*w, y=Math.random()*h, r=rmin+Math.random()*(rmax-rmin);
-    c.fillStyle=spots[i%spots.length]; c.globalAlpha=0.08+Math.random()*0.22;
-    for(const ox of [-w,0,w]) for(const oy of [-h,0,h]){
-      c.beginPath(); c.ellipse(x+ox,y+oy,r,r*(0.5+Math.random()*0.6),Math.random()*3,0,7); c.fill();
+// ── REALISM KIT (v8.41) ── everything is generated here, no downloads.
+// One tileable noise texture (mip-mapped, so detail melts away with distance
+// instead of shimmering) drives fur, cloth, soil, grass, snow, clouds, hills.
+//  R = soft blotches, G = finer blotches, B = per-texel strands
+let NOISE=null;
+const HQ=!matchMedia('(pointer:coarse)').matches;   // PC/TV: fur shells + denser detail
+function noiseMap(){
+  if(NOISE) return NOISE;
+  const S=256, d=new Uint8Array(S*S*4);
+  const field=(per,oct)=>{                         // tileable value-noise fbm
+    const out=new Float32Array(S*S); let amp=1, sum=0;
+    for(let o=0;o<oct;o++,per*=2,amp*=.55){
+      const g=new Float32Array(per*per).map(()=>Math.random()); sum+=amp;
+      for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+        const fx=x/S*per, fy=y/S*per, ix=fx|0, iy=fy|0;
+        let u=fx-ix, v=fy-iy; u=u*u*(3-2*u); v=v*v*(3-2*v);
+        const a=g[iy*per+ix], b=g[iy*per+(ix+1)%per], c=g[(iy+1)%per*per+ix], e=g[(iy+1)%per*per+(ix+1)%per];
+        out[y*S+x]+=amp*(a+(b-a)*u+(c-a)*v+(a-b-c+e)*u*v);
+      }
+    }
+    return out.map(v=>Math.max(0,Math.min(1,(v/sum-.5)*1.7+.5)));
+  };
+  const r=field(4,5), g=field(16,4);
+  for(let i=0;i<S*S;i++){ d[i*4]=r[i]*255; d[i*4+1]=g[i]*255; d[i*4+2]=Math.random()*255; d[i*4+3]=255; }
+  NOISE=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);
+  NOISE.wrapS=NOISE.wrapT=THREE.RepeatWrapping; NOISE.magFilter=THREE.LinearFilter;
+  NOISE.minFilter=THREE.LinearMipmapLinearFilter; NOISE.generateMipmaps=true;
+  NOISE.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); NOISE.needsUpdate=true;
+  return NOISE;
+}
+// Add surface detail to a standard material. `space` 'world' (ground) or 'obj'
+// (characters: sticks to the bind pose, so it doesn't swim when they move).
+// GLSL gets: vP position, vN normal, nz(uv) noise, S(r,g,b) = sRGB colour;
+// `col` edits diffuseColor/roughK, `nrm` edits the view-space `normal`.
+function detail(mat, key, space, o){
+  mat.customProgramCacheKey=()=>'rk_'+key;
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.uNoise={value:noiseMap()};
+    Object.assign(sh.uniforms, o.uniforms||{});
+    sh.vertexShader=sh.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec3 vP; varying vec3 vN;\n'+(o.vhead||''))
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(o.vert||'')+
+        (space==='world' ? 'vP=(modelMatrix*vec4(transformed,1.0)).xyz; vN=normalize(mat3(modelMatrix)*normal);'
+                         : 'vP=position; vN=normal;'));
+    sh.fragmentShader=sh.fragmentShader
+      .replace('#include <common>',`#include <common>
+        varying vec3 vP; varying vec3 vN; uniform sampler2D uNoise; float roughK=1.0;
+        vec3 nz(vec2 u){ return texture2D(uNoise,u).rgb; }
+        vec3 S(float r,float g,float b){ return pow(vec3(r,g,b),vec3(2.2)); }
+        vec3 tri(float s){ vec3 w=abs(vN); w/=(w.x+w.y+w.z+1e-4);
+          return nz(vP.zy*s)*w.x+nz(vP.xz*s)*w.y+nz(vP.xy*s)*w.z; }
+        ${o.head||''}`)
+      .replace('#include <map_fragment>','#include <map_fragment>\n'+(o.col||''))
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=roughK;')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(o.nrm||''))
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(o.emi||''));
+  };
+  return mat;
+}
+// Woven cloth / fleece trim / skin: colour variation, weave bumps, soft fuzzy rim
+function clothMat(hex, k='cloth'){
+  const m=new THREE.MeshStandardMaterial({color:hex, roughness:k==='skin'?.6:.92});
+  const s=k==='trim'?5.5:k==='skin'?1.5:3.2, b=k==='trim'?1.5:k==='skin'?.12:.5, v=k==='skin'?.12:.35;
+  return detail(m,k,'obj',{
+    col:`vec3 tn=tri(${s.toFixed(2)}); diffuseColor.rgb*=${(1-v/2).toFixed(3)}+${v.toFixed(3)}*tn.g;`,
+    nrm:`normal=normalize(normal+(tri(${(s*1.9).toFixed(2)})-0.5)*${b.toFixed(2)});`,
+    emi:k==='skin' ? 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.03,.02);' :
+      'float rim=pow(1.0-abs(dot(normal,normalize(vViewPosition))),3.0); totalEmissiveRadiance+=diffuseColor.rgb*rim*.16;'
+  });
+}
+// ── Reindeer coat ── real caribou pattern from the model's rest pose: dark
+// saddle and legs, pale neck mane, belly and rump, white fetlocks, dark hooves
+const COAT_GLSL=`uniform vec3 uCoat;
+  vec2 furUv(){ vec3 a=abs(vN);                      // strands lie back along the body, down the legs/neck
+    vec2 q = a.x>a.y ? vec2(vP.z,vP.y) : vec2(vP.z,vP.x);
+    return (vP.y<1.15 || vP.z>1.05) ? vec2(q.y,q.x) : q; }
+  vec3 coat(){
+    float y=vP.y, z=vP.z; vec3 n1=nz(vec2(z,y+vP.x)*.55), n2=nz(furUv()*vec2(.8,5.0));
+    float w=(n1.r-.5)*.5;
+    vec3 pale=mix(uCoat,S(.80,.74,.65),.72), c=uCoat;
+    c*=mix(1.25,.74,smoothstep(1.35,2.05,y+w*.6));                                  // darker along the back
+    c=mix(c,pale,smoothstep(.15,-.65,vN.y+w)*step(z,1.0)*smoothstep(.95,1.15,y)); // belly
+    float mane=smoothstep(.80,1.12,z+w*.5)*(1.0-smoothstep(2.18,2.42,y+w*.4))*smoothstep(1.15,1.4,y);
+    c=mix(c,pale,mane*.85);
+    c=mix(c,pale,smoothstep(-.80,-.98,z+w*.3)*smoothstep(1.1,1.4,y));             // rump
+    c*=mix(1.0,.5,1.0-smoothstep(.75,1.15,y+w*.4));                               // dark legs
+    c=mix(c,S(.78,.73,.66),smoothstep(.13,.17,y)*(1.0-smoothstep(.22,.30,y+w*.15))*.75);
+    c=mix(c,S(.13,.11,.10),1.0-smoothstep(.10,.14,y));                            // hooves
+    c*=mix(1.0,.42,smoothstep(1.68,1.88,z)*smoothstep(1.9,2.0,y));                // muzzle
+    return c*(.72+.75*n2.g)*(.88+.34*n1.g);
+  }`;
+function coatMat(m, tint){
+  m.color.set(0xffffff); m.roughness=.85; m.metalness=0;
+  return detail(m,'coat','obj',{uniforms:{uCoat:{value:tint}}, head:COAT_GLSL,
+    col:'diffuseColor.rgb=coat(); roughK=vP.y<.12?.55:1.0;',
+    nrm:'{ vec2 fu=furUv(); vec3 f=nz(fu*vec2(1.4,9.0)), f2=nz(fu*vec2(.5,1.6)); normal=normalize(normal+(f-.5)*.42+(f2.grr-.5)*.25); }',
+    emi:'float rim=pow(1.0-abs(dot(normal,normalize(vViewPosition))),2.5); totalEmissiveRadiance+=diffuseColor.rgb*rim*.22;'});
+}
+function antlerMat(m){
+  m.color.set(0xffffff); m.roughness=.62; m.metalness=0;
+  return detail(m,'antler','obj',{
+    col:`{ vec3 a=nz(vec2(vP.x+vP.z,vP.y)*.7), b=nz(vec2(vP.x*2.5,vP.y*.5+vP.z));
+      float tip=smoothstep(2.7,3.65,vP.y+(a.r-.5)*.5);
+      diffuseColor.rgb=mix(S(.40,.31,.22),S(.82,.74,.61),tip)*(.6+.8*b.g); }`,
+    nrm:'normal=normalize(normal+(nz(vec2(vP.x*3.0,vP.y*.7+vP.z))-.5)*.5);'});
+}
+// Fur you can see the edge of: thin layers over the body whose strands thin out
+// toward the tip. One geometry shared by all nine; close shots on a PC only.
+let furGeo=null;
+const furMeshes=[];
+function addFur(body, tint){
+  if(!HQ || !body.isSkinnedMesh) return;
+  const L=8, G=body.geometry;
+  if(!furGeo){
+    const n=G.attributes.position.count; furGeo=new THREE.BufferGeometry();
+    ['position','normal','skinIndex','skinWeight'].forEach(k=>{
+      const a=G.attributes[k], sz=a.itemSize, arr=new (k==='skinIndex'?Uint16Array:Float32Array)(n*L*sz);
+      const get=['getX','getY','getZ','getW'];
+      for(let i=0;i<n;i++) for(let j=0;j<sz;j++){ const v=a[get[j]](i); for(let l=0;l<L;l++) arr[(l*n+i)*sz+j]=v; }
+      furGeo.setAttribute(k,new THREE.BufferAttribute(arr,sz));
+    });
+    const sh=new Float32Array(n*L); for(let l=0;l<L;l++) sh.fill((l+1)/L,l*n,(l+1)*n);
+    furGeo.setAttribute('aShell',new THREE.BufferAttribute(sh,1));
+    const m=G.index?G.index.count:n, idx=new Uint32Array(m*L);
+    for(let l=0;l<L;l++) for(let i=0;i<m;i++) idx[l*m+i]=(G.index?G.index.getX(i):i)+l*n;
+    furGeo.setIndex(new THREE.BufferAttribute(idx,1));
+  }
+  const m=new THREE.MeshStandardMaterial({roughness:.95,skinning:true});
+  detail(m,'fur','obj',{uniforms:{uCoat:{value:tint}},
+    vhead:'attribute float aShell; varying float vS;',
+    vert:`vS=aShell;
+      float mane=smoothstep(.85,1.15,position.z)*(1.0-smoothstep(2.0,2.3,position.y))*smoothstep(1.2,1.5,position.y)*smoothstep(.2,-.5,normal.y-normal.z*.6);
+      float len=mix(.028,.12,mane)*smoothstep(.12,.7,position.y)*(1.0-smoothstep(1.5,1.72,position.z)*.85);
+      transformed+=normal*len*aShell+vec3(0.0,-.5,-.7)*len*aShell*aShell;`,
+    head:'varying float vS;\n'+COAT_GLSL,
+    col:`{ vec3 st=nz(furUv()*vec2(.45,.8)); if(st.b*.75+st.g*.25<mix(.22,.80,vS)) discard;
+      diffuseColor.rgb=coat()*(.55+.65*vS); }`});
+  const f=new THREE.SkinnedMesh(furGeo,m);
+  f.position.copy(body.position); f.quaternion.copy(body.quaternion); f.scale.copy(body.scale);
+  f.bind(body.skeleton,body.bindMatrix); f.frustumCulled=false; f.receiveShadow=true; f.visible=false;
+  body.parent.add(f); furMeshes.push({f,body});
+}
+const _furV=new THREE.Vector3();
+function furUpdate(cam){
+  if(!furMeshes.length) return;
+  const k=cam.projectionMatrix.elements[5]*innerHeight;     // pixels per metre at 1m
+  deerObjs.forEach((d,i)=>{ if(!d||!d.fur) return;
+    d.fur.visible = FX.on && k/Math.max(1,_furV.copy(d.group.position).distanceTo(cam.position))>95; });
+}
+// ── Ground ── frosty winter grass with drifted snow; deeper beside the track
+const GROUND_GLSL=`
+  const mat2 R1=mat2(.788,.616,-.616,.788), R2=mat2(.375,-.927,.927,.375);
+  float bump(vec2 p){ return nz(R1*p/7.3).g*.55+nz(R2*p/3.1).g*.30+nz(R2*p/1.37).g*.15; }
+  float drift(){ vec2 q=vec2(vP.x,vP.z-clamp(vP.z,0.0,${STR.toFixed(1)}));
+    float e=abs(length(q)-${TR.toFixed(1)});
+    float big=nz(vP.xz/83.0).r*.55+nz(vP.xz/19.0).r*.45;
+    return big+(nz(R1*vP.xz/9.7).g-.5)*.26+(nz(R2*vP.xz/3.7).g-.5)*.18+.34*(1.0-smoothstep(9.5,17.0,e)); }
+  vec3 snowCol(){ vec3 a=nz(R2*vP.xz/31.0), b=nz(R1*vP.xz/5.3); return S(.80,.835,.88)*(.86+.16*a.r+.10*b.g); }`;
+const GROUND_NRM=k=>!HQ?'':`{ float e=.10, h=bump(vP.xz); vec3 g=vec3(h-bump(vP.xz+vec2(e,0.0)),e*${k},h-bump(vP.xz+vec2(0.0,e)));
+    normal=normalize((viewMatrix*vec4(normalize(g),0.0)).xyz); }`;
+function turfMat(){
+  return detail(new THREE.MeshStandardMaterial({roughness:.95}),'turf','world',{head:GROUND_GLSL,
+    col:`{ vec3 a=nz(vP.xz/47.0), b=nz(R1*vP.xz/8.9), c=nz(R2*vP.xz/2.3);
+      vec3 grass=mix(S(.22,.29,.13),S(.45,.43,.25),a.g*.6+b.r*.5)*(.55+.5*b.g+.45*c.g);
+      float m=smoothstep(.485,.585,drift()); diffuseColor.rgb=mix(grass,snowCol(),m); roughK=mix(1.0,.8,m); }`,
+    nrm:GROUND_NRM('5.0')});
+}
+function snowBankMat(){
+  return detail(new THREE.MeshStandardMaterial({roughness:.8}),'bank','world',{head:GROUND_GLSL,
+    col:'{ float t=nz(R1*vP.xz/14.0).g*.6+nz(R2*vP.xz/3.3).g*.4; diffuseColor.rgb=mix(snowCol(),S(.52,.42,.33),smoothstep(.56,.80,t)*.55); }',
+    nrm:GROUND_NRM('4.0')});
+}
+function dirtMat(tex){
+  return detail(new THREE.MeshStandardMaterial({map:tex,roughness:.95,side:THREE.DoubleSide}),'dirt','world',{head:GROUND_GLSL,
+    col:`{ float g=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 a=nz(R1*vP.xz/53.0), b=nz(R2*vP.xz/12.7).grb, c=nz(R1*vP.xz/3.9);
+      vec3 soil=mix(vec3(g),diffuseColor.rgb,.72)*S(.86,.80,.76);
+      diffuseColor.rgb=soil*(.45+.55*a.r+.35*b.g)*(.72+.56*c.g);
+      float edge=abs(vUv.x/3.0-.5)*2.0;                      // snow blown in from both rails
+      float m=smoothstep(.62,.80,edge*.78+(b.r-.5)*.5+(c.g-.5)*.25+(a.g-.5)*.12);
+      diffuseColor.rgb=mix(diffuseColor.rgb,snowCol(),m*.9); roughK=mix(.78+.3*a.r,.85,m); }`,
+    nrm:GROUND_NRM('2.6')});
+}
+// ── Snow-laden firs ── whorls of drooping needle branches (alpha cards)
+let firParts=null;
+function firKit(){
+  if(firParts) return firParts;
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=128; const c=cv.getContext('2d');
+  const G=['#24422a','#2f5433','#3b633a','#1f3825','#476e43'];
+  const sprig=(x0,y0,x1,y1,n,len)=>{ const a=Math.atan2(y1-y0,x1-x0);
+    c.strokeStyle='#3b2c1e'; c.lineWidth=2.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke();
+    for(let i=0;i<n;i++){ const t=i/n, l=len*(1-.5*t)*(.7+Math.random()*.5), x=x0+(x1-x0)*t, y=y0+(y1-y0)*t;
+      for(const s of [-1,1]){ const b=a+s*(.75+Math.random()*.5); c.strokeStyle=pick(G); c.lineWidth=1.7;
+        c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(b)*l,y+Math.sin(b)*l); c.stroke(); } } };
+  sprig(0,64,250,64,90,17);
+  for(let i=0;i<9;i++){ const x=12+i*24, l=52*(1-i/11); for(const s of [-1,1]) sprig(x,64,x+l*.85,64+s*l,26,12); }
+  c.globalCompositeOperation='source-atop';                  // snow lying on the needles
+  for(let i=0;i<240;i++){ const x=Math.random()*256, y=64+(Math.random()-.5)*90;
+    c.globalAlpha=.25+Math.random()*.6; c.fillStyle='#e6edf4'; c.beginPath(); c.ellipse(x,y,3+Math.random()*8,1.5+Math.random()*3,Math.random()*.8-.4,0,7); c.fill(); }
+  const tex=srgbTex(new THREE.CanvasTexture(cv)); tex.anisotropy=4;
+  const pos=[],uv=[],nor=[],col=[],idx=[]; const W=22;
+  for(let k=0;k<W;k++){
+    const t=k/(W-1), y=.09+.90*t, R=.36*Math.pow(1-t,.80)+.03, n=Math.max(5,Math.round(15-8*t));
+    for(let j=0;j<n;j++){
+      const a=(j+Math.random()*.6)/n*6.283+k*1.7, r=R*(.82+Math.random()*.32), w=r*.50+.012, ca=Math.cos(a), sa=Math.sin(a), b=pos.length/3;
+      for(let q=0;q<3;q++) for(const s of [-1,1]){           // 3 stations: out, then drooping
+        const f=q/2, d=r*f, yy=y+r*(.10*f-.42*f*f)-(s*s*w*.10);
+        pos.push(ca*d-sa*s*w*(.55+.45*f),yy,sa*d+ca*s*w*(.55+.45*f)); uv.push(f,s*.5+.5);
+        const nl=Math.hypot(ca*.6,1,sa*.6); nor.push(ca*.6/nl,1/nl,sa*.6/nl);
+        const sh=.42+.58*f; col.push(sh,sh,sh);
+      }
+      for(let q=0;q<2;q++){ const o=b+q*2; idx.push(o,o+1,o+2,o+1,o+3,o+2); }
     }
   }
-  c.globalAlpha=1;
-  const t=srgbTex(new THREE.CanvasTexture(cv));
-  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rep[0],rep[1]);
-  t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx);
+  const m=new THREE.MeshStandardMaterial({map:tex,alphaTest:.32,side:THREE.DoubleSide,vertexColors:true,roughness:.95}); m.userData.lin=true;
+  // light both faces like the top of the branch (a flipped normal goes black)
+  m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(vNormal);'); };
+  m.customProgramCacheKey=()=>'rk_fir';
+  const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:.32});
+  const core=new THREE.MeshStandardMaterial({color:0x141d14,roughness:1}), bark=new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:1});
+  return firParts={g,m,depth,core,bark};
+}
+function makeFir(h){
+  const K=firKit(), t=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(h*.006,h*.026,h*.9,8),K.bark); trunk.position.y=h*.45; trunk.castShadow=true; t.add(trunk);
+  const core=new THREE.Mesh(new THREE.ConeGeometry(h*.17,h*.76,9),K.core); core.position.y=h*.5; t.add(core);
+  const f=new THREE.Mesh(K.g,K.m); f.scale.set(h*(.92+Math.random()*.2),h,h*(.92+Math.random()*.2));
+  f.castShadow=true; f.receiveShadow=true; f.customDepthMaterial=K.depth; t.add(f);
   return t;
 }
+// ── Kicked-up dirt and snow powder behind the hooves ──
+const KICK={n:HQ?420:160, i:0, list:[], pts:null, puff:null};
+function kickInit(){
+  const mk=(n,size,op,soft)=>{ const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3).fill(-999),3));
+    g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));
+    const cv=document.createElement('canvas'); cv.width=cv.height=32; const c=cv.getContext('2d'), gr=c.createRadialGradient(16,16,0,16,16,16);
+    gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(soft?.2:.7,`rgba(255,255,255,${soft?.6:1})`); gr.addColorStop(1,'rgba(255,255,255,0)');
+    c.fillStyle=gr; c.fillRect(0,0,32,32);
+    const m=new THREE.PointsMaterial({size,map:new THREE.CanvasTexture(cv),vertexColors:true,transparent:true,opacity:op,depthWrite:false});
+    lensPoints(m); const p=new THREE.Points(g,m); p.frustumCulled=false; scene.add(p); return p; };
+  KICK.pts=mk(KICK.n,.075,.95,false); KICK.puff=mk(KICK.n,.85,.085,true);
+  for(let i=0;i<KICK.n;i++) KICK.list.push({life:0});
+}
+// three r128 sizes points as if the lens never zooms; scale them with the lens
+function lensPoints(m){ m.customProgramCacheKey=()=>'rk_pts';
+  m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('gl_PointSize = size;','gl_PointSize = size*projectionMatrix[1][1];'); }; }
+function kickUpdate(dt){
+  if(!KICK.pts){ if(!racing) return; kickInit(); }
+  if(racing) deerObjs.forEach(d=>{ if(!d||d.speed<5||d.group.position.y>.25) return;
+    const ry=d.group.rotation.y, fx=Math.sin(ry), fz=Math.cos(ry);
+    for(let e=Math.random()<dt*(HQ?48:16)?2:0;e>0;e--){
+      const i=KICK.i=(KICK.i+1)%KICK.n, s=KICK.list[i], back=-.9+Math.random()*1.7, side=(Math.random()-.5)*.6, snow=Math.random()<.35;
+      s.life=s.max=.45+Math.random()*.45; s.x=d.group.position.x+fx*back+fz*side; s.z=d.group.position.z+fz*back-fx*side; s.y=.06;
+      const v=d.speed*(.25+Math.random()*.35); s.vx=fx*v+(Math.random()-.5)*2; s.vz=fz*v+(Math.random()-.5)*2; s.vy=1.2+Math.random()*2.8;
+      const c=snow?[.80,.84,.90]:[.115,.07,.042], k=.8+Math.random()*.4; KICK.pts.geometry.attributes.color.setXYZ(i,c[0]*k,c[1]*k,c[2]*k);
+      const q=snow?[.8,.84,.9]:[.42,.34,.27]; KICK.puff.geometry.attributes.color.setXYZ(i,...q);
+    } });
+  const A=KICK.pts.geometry.attributes, B=KICK.puff.geometry.attributes;
+  KICK.list.forEach((s,i)=>{ if(s.life<=0){ A.position.setY(i,-999); B.position.setY(i,-999); return; }
+    s.life-=dt; s.vy-=9.8*dt; s.x+=s.vx*dt; s.z+=s.vz*dt; s.y=Math.max(.03,s.y+s.vy*dt);
+    A.position.setXYZ(i,s.x,s.y,s.z); B.position.setXYZ(i,s.x,.25+s.y*.45,s.z); });
+  A.position.needsUpdate=B.position.needsUpdate=true; A.color.needsUpdate=B.color.needsUpdate=true;
+}
+// Rounded limb from a to b (for riders)
+function limb(a,b,r0,r1,mat){
+  const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), L=A.distanceTo(B), g=new THREE.Group();
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,L,12,1,true),mat); cyl.position.y=L/2; cyl.castShadow=true; g.add(cyl);
+  const s0=new THREE.Mesh(new THREE.SphereGeometry(r0,12,8),mat); g.add(s0);
+  const s1=new THREE.Mesh(new THREE.SphereGeometry(r1,12,8),mat); s1.position.y=L; g.add(s1);
+  g.position.copy(A); g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.sub(A).normalize());
+  return g;
+}
+
 // Racing surface: a ribbon over the dirt with harrow lines running WITH the
 // track and scuffed hoof speckle, so the surface reads from every camera
 function buildTrackSurface(){
@@ -895,14 +1166,14 @@ function buildTrackSurface(){
   g.setIndex(idx); g.computeVertexNormals();
   // Winding depends on track direction — force the normals up
   const nm=g.attributes.normal; for(let i=0;i<nm.count;i++) nm.setXYZ(i,0,1,0);
-  const surf=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex,roughness:.95,side:THREE.DoubleSide}));
+  const surf=new THREE.Mesh(g,dirtMat(tex));
   surf.material.userData.lin=true;
   surf.receiveShadow=true;
   scene.add(surf);
 }
 // Shadows follow what the camera is looking at: one tight 2048 map where the
 // action is, instead of a 1024 map smeared over 220m (blurry, blocky shadows)
-const SUN_OFF=new THREE.Vector3(-55,65,25), _fw=new THREE.Vector3();
+const SUN_OFF=new THREE.Vector3(-62,46,30), _fw=new THREE.Vector3();
 let shadowHalf=0;
 function sunFollow(cam){
   cam.getWorldDirection(_fw);
@@ -922,9 +1193,19 @@ function sunFollow(cam){
 }
 function render(cam=camera, post=true){
   if(skyDome) skyDome.position.copy(cam.position);
-  sunFollow(cam);
+  sunFollow(cam); furUpdate(cam);
   if(post && FX.on) fxRender(cam);
-  else { renderer.setRenderTarget(null); renderer.render(scene, cam); }
+  else { renderer.setRenderTarget(null); renderer.render(scene, cam); fpsGuard(); }
+}
+// Slow phone? Two 3s race windows under 33 fps -> draw at a lower resolution
+const guard={t:0,n:0,bad:0,done:false};
+function fpsGuard(){
+  if(guard.done || !racing || paused || replayActive || document.hidden){ guard.t=0; return; }
+  const now=performance.now(); if(!guard.t){ guard.t=now; guard.n=0; return; }
+  guard.n++; if(now-guard.t<3000) return;
+  const fps=guard.n*1000/(now-guard.t); guard.t=now; guard.n=0; guard.bad=fps<33?guard.bad+1:0;
+  if(guard.bad>=2){ guard.done=true; renderer.setPixelRatio(Math.min(1.25,devicePixelRatio*.6)); renderer.setSize(innerWidth,innerHeight); fxResize();
+    console.log('[look] '+fps.toFixed(0)+' fps - lower resolution'); }
 }
 
 // ── POST FX (v8.21) — PC only ─────────────────────────────────────────────
@@ -966,7 +1247,7 @@ function fxInit(){
     void main(){ vec3 c=(texture2D(src,vUv+px*vec2(-1.,-1.)).rgb+texture2D(src,vUv+px*vec2(1.,-1.)).rgb
       +texture2D(src,vUv+px*vec2(-1.,1.)).rgb+texture2D(src,vUv+px*vec2(1.,1.)).rgb)*0.25;
       float b=max(c.r,max(c.g,c.b));
-      gl_FragColor=vec4(c*smoothstep(0.86,1.0,b),1.0); }`,
+      gl_FragColor=vec4(c*smoothstep(0.93,1.0,b),1.0); }`,
     {src:{value:null}, px:{value:new THREE.Vector2()}});
   FX.blur=fxMat(`uniform sampler2D src; uniform vec2 dir; varying vec2 vUv;
     void main(){ vec4 c=texture2D(src,vUv)*0.227027;
@@ -1017,14 +1298,14 @@ function fxInit(){
       c=mix(c,texture2D(tSoft2,vUv).rgb,clamp(coc*2.0-1.0,0.0,1.0));
       c+=texture2D(tBloom,vUv).rgb*bloom;
       // Grade: a touch more saturation + contrast, warm highlights, vignette, grain
-      float l=dot(c,LU); c=mix(vec3(l),c,1.08); c=(c-0.5)*1.05+0.5;
+      float l=dot(c,LU); c=mix(vec3(l),c,1.03); c=(c-0.5)*1.06+0.5;
       c*=mix(vec3(1.0),vec3(1.03,1.0,0.96),smoothstep(0.4,1.0,l));
       vec2 q=vUv-0.5; c*=mix(0.84,1.0,smoothstep(0.75,0.25,length(q*vec2(1.0,0.85))));
       gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);
     }`,
     {tCol:{value:null}, tDep:{value:null}, tSoft:{value:null}, tSoft2:{value:null}, tBloom:{value:null},
      px:{value:new THREE.Vector2()}, near:{value:.1}, far:{value:1000}, focus:{value:20},
-     dof:{value:0}, mb:{value:.5}, bloom:{value:.35}, time:{value:0},
+     dof:{value:0}, mb:{value:.5}, bloom:{value:.18}, time:{value:0},
      invVP:{value:new THREE.Matrix4()}, prevVP:{value:new THREE.Matrix4()}});
   FX.on=true; fxResize();
 }
@@ -1058,13 +1339,13 @@ function fxRender(cam){
   // Soft copy (half res) for depth of field
   FX.down.uniforms.src.value=FX.rt.texture; FX.down.uniforms.px.value.set(1/FX.w,1/FX.h); fxPass(FX.down,FX.h1);
   const b=FX.blur.uniforms;
-  b.src.value=FX.h1.texture; b.dir.value.set(1.6/FX.h1.width,0); fxPass(FX.blur,FX.h2);
-  b.src.value=FX.h2.texture; b.dir.value.set(0,1.6/FX.h1.height); fxPass(FX.blur,FX.h1);
+  b.src.value=FX.h1.texture; b.dir.value.set(1.0/FX.h1.width,0); fxPass(FX.blur,FX.h2);
+  b.src.value=FX.h2.texture; b.dir.value.set(0,1.0/FX.h1.height); fxPass(FX.blur,FX.h1);
   // ...and a much softer quarter-res copy for distant backgrounds
   FX.down.uniforms.src.value=FX.h1.texture; FX.down.uniforms.px.value.set(1/FX.h1.width,1/FX.h1.height); fxPass(FX.down,FX.q3);
-  for(let i=0;i<2;i++){
-    b.src.value=FX.q3.texture; b.dir.value.set((1+i)/FX.q3.width,0); fxPass(FX.blur,FX.q4);
-    b.src.value=FX.q4.texture; b.dir.value.set(0,(1+i)/FX.q3.height); fxPass(FX.blur,FX.q3);
+  for(let i=0;i<4;i++){
+    b.src.value=FX.q3.texture; b.dir.value.set((1+i*.2)/FX.q3.width,0); fxPass(FX.blur,FX.q4);
+    b.src.value=FX.q4.texture; b.dir.value.set(0,(1+i*.2)/FX.q3.height); fxPass(FX.blur,FX.q3);
   }
   // Bloom (quarter res, two blur rounds)
   FX.bright.uniforms.src.value=FX.rt.texture; FX.bright.uniforms.px.value.set(1/FX.w,1/FX.h); fxPass(FX.bright,FX.q1);
@@ -1102,7 +1383,7 @@ function fxRender(cam){
 // ── INIT ──────────────────────────────────────────────────────────────────────
 function init(){
   scene  = new THREE.Scene();
-  scene.fog = new THREE.Fog(SKY.hor, 140, 620);   // display colour (see buildSky)
+  scene.fog = new THREE.Fog(SKY.hor, 90, 640);   // display colour (see buildSky)
 
   camera = new THREE.PerspectiveCamera(54, innerWidth/innerHeight, 0.1, 1200);
   camera.layers.enable(1);   // layer 1 = name tags (see fxRender)
@@ -1121,7 +1402,7 @@ function init(){
   clock = new THREE.Clock();
 
   hemiLight=new THREE.HemisphereLight(0xd4eaff, 0x6a5a48, LOOK_HEMI); scene.add(hemiLight);
-  const sun = new THREE.DirectionalLight(0xfff0d6, LOOK_SUN); sunLight=sun;
+  const sun = new THREE.DirectionalLight(0xffe3bf, LOOK_SUN); sunLight=sun;
   sun.position.copy(SUN_OFF);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -1137,8 +1418,7 @@ function init(){
   // a box + two overlapping cylinders, whose coplanar overlap showed a seam
   // once the grass had texture. UVs are in metres (texture tile = 8m).
   {
-    const tex=noiseTex(256,256,'#4f8a3c',['#3f7530','#64a04a','#5a8a3a','#3a6a2c'],500,3,16,[1/8,1/8]);
-    const infM=new THREE.MeshStandardMaterial({roughness:.9, map:tex});
+    const infM=turfMat();
     infM.userData.lin=true;
     infM.polygonOffset=true; infM.polygonOffsetFactor=2; infM.polygonOffsetUnits=2;   // under the track ribbon, over the dirt
     const ri=TR-TW/2+0.5; // inner infield radius — overlaps under inner curb, no brown gap
@@ -1205,8 +1485,7 @@ function init(){
 function buildGround(){
   const g = new THREE.Mesh(
     new THREE.PlaneGeometry(2400, 2400),
-    new THREE.MeshStandardMaterial({roughness: 0.95,
-      map: noiseTex(256,256,'#a88760',['#8c6c48','#bfa07a','#7d6a52','#c9b08c'],420,4,22,[400,400])})
+    turfMat()
   );
   g.material.userData.lin=true;
   // Push the dirt back in the depth buffer: from high cameras the infield (5cm
@@ -1271,7 +1550,7 @@ function buildOvalTrack(){
   scene.add(fenceGroup);
   const railMat  = new THREE.MeshStandardMaterial({color:0x222222,roughness:.3});
   const postMat  = new THREE.MeshStandardMaterial({color:0xcc3344,roughness:.4,emissive:0x881122,emissiveIntensity:.5});
-  const curbMat  = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.2,emissive:0xffffff,emissiveIntensity:.8});
+  const curbMat  = snowBankMat(); curbMat.polygonOffset=true; curbMat.polygonOffsetFactor=-2; curbMat.polygonOffsetUnits=-2;   // packed snow (was a glowing white strip)
   const bannerMat= new THREE.MeshStandardMaterial({color:0x155724});
   const hw = TW/2 + 1.5;
   const nCurb = 400; // high segment count — smooth curb strip visible from blimp
@@ -1286,17 +1565,17 @@ function buildOvalTrack(){
       const mx=(a.x+b.x)/2, mz=(a.z+b.z)/2;
       const dx=b.x-a.x, dz=b.z-a.z;
       const len=Math.sqrt(dx*dx+dz*dz)+.04;
-      const curb=new THREE.Mesh(new THREE.BoxGeometry(len,.15,3.0),curbMat);
-      curb.position.set(mx,.06,mz);
+      const curb=new THREE.Mesh(new THREE.PlaneGeometry(len,3.0).rotateX(-Math.PI/2),curbMat);
+      curb.position.set(mx,.068,mz);
       curb.rotation.y=-Math.atan2(dz,dx);
       curbGroup.add(curb);
     });
   }
 
   // FENCE: candy cane posts (red/white stripes + hook) + two white rails
-  const whiteMat = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,emissive:0xffffff,emissiveIntensity:.15});
-  const redMat   = new THREE.MeshStandardMaterial({color:0xcc1122,roughness:.4,emissive:0x880000,emissiveIntensity:.3});
-  const caneRailMat = new THREE.MeshStandardMaterial({color:0xeeeeee,roughness:.25,emissive:0xffffff,emissiveIntensity:.2});
+  const whiteMat = new THREE.MeshStandardMaterial({color:0xe9e6df,roughness:.38});
+  const redMat   = new THREE.MeshStandardMaterial({color:0xa81420,roughness:.32});
+  const caneRailMat = new THREE.MeshStandardMaterial({color:0xdcdad4,roughness:.55});
 
   function makeCandyCane(height, radius){
     const g = new THREE.Group();
@@ -1304,7 +1583,7 @@ function buildOvalTrack(){
     const stripeH = height / (nStripes * 2);
     for(let s=0; s<nStripes*2; s++){
       const mat = s%2===0 ? redMat : whiteMat;
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, stripeH, 8), mat);
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, stripeH, HQ?14:8), mat);
       seg.position.y = s * stripeH + stripeH/2;
       g.add(seg);
     }
@@ -1312,7 +1591,7 @@ function buildOvalTrack(){
     // Torus centred at (hookR, height, 0); arc runs from staff top (0,height)
     // up and over to (2*hookR, height) — hook opens toward local +X.
     const hookR = radius*3;
-    const hookGeo = new THREE.TorusGeometry(hookR, radius*0.85, 8, 14, Math.PI);
+    const hookGeo = new THREE.TorusGeometry(hookR, radius, 10, 18, Math.PI);
     const hook = new THREE.Mesh(hookGeo, redMat);
     hook.position.set(hookR, height, 0);  // vertical XY plane — no extra rotation needed
     g.add(hook);
@@ -1323,7 +1602,7 @@ function buildOvalTrack(){
     const u0=i/nPosts, u1=(i+1)/nPosts;
     [-hw, hw].forEach(off=>{
       const a=trackPos(u0,off), b=trackPos(u1,off);
-      const cane = makeCandyCane(2.8, 0.22);
+      const cane = makeCandyCane(2.7, 0.115);
       cane.position.set(a.x, 0, a.z);
       // Hook must face AWAY from the horses (away from track surface):
       // radial direction from track centreline outward through this post.
@@ -1337,7 +1616,7 @@ function buildOvalTrack(){
       const dx=b.x-a.x, dz=b.z-a.z;
       const len=Math.sqrt(dx*dx+dz*dz)+.05;
       [0.9, 2.1].forEach(ry=>{
-        const rail=new THREE.Mesh(new THREE.BoxGeometry(len,.22,.38),caneRailMat);
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(len,.13,.09),caneRailMat);
         rail.position.set(mx,ry,mz);
         rail.rotation.y=-Math.atan2(dz,dx);
         fenceGroup.add(rail);
@@ -1346,6 +1625,7 @@ function buildOvalTrack(){
   }
   mergeByMaterial(curbGroup);
   mergeByMaterial(fenceGroup);
+  fenceGroup.children.forEach(m=>{ m.castShadow=true; m.receiveShadow=true; }); curbGroup.children.forEach(m=>m.receiveShadow=true);
 
   // Finish line gantry at progress=0
   const fp=trackPos(0,0);
@@ -1471,10 +1751,15 @@ function crowdMaterial(color, arms){
   };
   return m;
 }
+// Winter coat with shoulders (lathe), a little flattened front to back
+function coatGeometry(){
+  const g=new THREE.LatheGeometry([[.2,-.45],[.225,-.2],[.2,.1],[.225,.32],[.19,.43],[.08,.5]].map(p=>new THREE.Vector2(p[0],p[1])),HQ?10:5);
+  g.scale(.75,1,1); return g;
+}
 // Two arms in a V, merged into one non-indexed geometry
 function armsGeometry(){
   const parts=[-1,1].map(s=>{
-    const g=new THREE.BoxGeometry(.09,.6,.09).toNonIndexed();
+    const g=new THREE.CylinderGeometry(.045,.062,.6,HQ?6:3).toNonIndexed();
     g.translate(0,.3,0); g.rotateX(s*0.45); g.translate(0,0,s*.2);
     return g;
   });
@@ -1487,9 +1772,9 @@ function armsGeometry(){
 }
 function buildGrandstand(){
   const S=STAND, len=S.z1-S.z0, zc=(S.z0+S.z1)/2;
-  const concrete=new THREE.MeshStandardMaterial({color:0xc9c9d2, roughness:.9});
-  const seatR=new THREE.MeshStandardMaterial({color:0xb3202a, roughness:.7});
-  const seatG=new THREE.MeshStandardMaterial({color:0x1f6b34, roughness:.7});
+  const concrete=new THREE.MeshStandardMaterial({color:0x85868a, roughness:.95});
+  const seatR=new THREE.MeshStandardMaterial({color:0x7d1f26, roughness:.7});
+  const seatG=new THREE.MeshStandardMaterial({color:0x2b4a35, roughness:.7});
   // Tiers + seat strips
   for(let r=0;r<S.rows;r++){
     const h=(r+1)*S.rise;
@@ -1531,20 +1816,20 @@ function buildGrandstand(){
   // Spectators
   const people=[];
   for(let r=0;r<S.rows;r++){
-    for(let z=S.z0+.8; z<S.z1-.6; z+=1.15){
-      if(Math.random()>0.8) continue;        // a few empty seats
+    for(let z=S.z0+.8; z<S.z1-.6; z+=HQ?.78:1.15){
+      if(Math.random()>(HQ?0.93:0.8)) continue;        // a few empty seats
       people.push({x:S.x0 + r*S.rowD + S.rowD*.42 + (Math.random()-.5)*.25,
-                   y:(r+1)*S.rise, z:z+(Math.random()-.5)*.35, ph:Math.random()});
+                   y:(r+1)*S.rise, z:z+(Math.random()-.5)*.3, ph:Math.random(), c:Math.random()});
     }
   }
-  const SHIRTS=[0xc62828,0x2e7d32,0xf5f5f5,0x1565c0,0xf9a825,0x6a1b9a,0xd84315,0x00838f];
+  const SHIRTS=[0x8e2a2a,0x2f4a38,0xb9b4a8,0x2c3f5e,0x9a7436,0x4a3350,0x24272c,0x3b4650,0x6b4a36,0x1f2733,0x7d8288,0xa33a30];   // winter coats
   const SKIN=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
-  const hatted=people.filter(()=>Math.random()<0.35);
+  const hatted=people.filter(()=>Math.random()<0.6);
   const parts=[
-    {geo:new THREE.CylinderGeometry(.2,.27,.9,6,1,true), dy:.45, list:people, col:()=>pick(SHIRTS)},
-    {geo:new THREE.IcosahedronGeometry(.17,0),           dy:1.06, list:people, col:()=>pick(SKIN)},
-    {geo:armsGeometry(),                                  dy:1.0, list:people, col:()=>pick(SHIRTS), arms:true},
-    {geo:new THREE.ConeGeometry(.18,.34,6),               dy:1.33, list:hatted, col:()=>0xc62828}
+    {geo:coatGeometry(), dy:.45, list:people, col:q=>SHIRTS[q.c*SHIRTS.length|0]},
+    {geo:new THREE.SphereGeometry(.125,HQ?10:5,HQ?8:4),           dy:1.06, list:people, col:()=>pick(SKIN)},
+    {geo:armsGeometry(),                                  dy:1.0, list:people, col:q=>SHIRTS[q.c*SHIRTS.length|0], arms:true},
+    {geo:new THREE.SphereGeometry(.142,HQ?10:5,HQ?5:3,0,6.3,0,1.6),   dy:1.10, list:hatted, col:()=>pick([0xa8232b,0xa8232b,0x2f4a38,0xd8d4ca,0x2c3f5e])}
   ];
   const m4=new THREE.Matrix4(), col=new THREE.Color();
   parts.forEach(p=>{
@@ -1555,7 +1840,7 @@ function buildGrandstand(){
     p.list.forEach((q,i)=>{
       m4.makeTranslation(q.x, q.y+p.dy, q.z);
       mesh.setMatrixAt(i, m4);
-      mesh.setColorAt(i, col.setHex(p.col()).convertSRGBToLinear());
+      mesh.setColorAt(i, col.setHex(p.col(q)).convertSRGBToLinear());
       ph[i]=q.ph;
     });
     geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(ph,1));
@@ -1635,7 +1920,7 @@ function updateGateDoors(dt){
 // ── SNOW ──────────────────────────────────────────────────────────────────────
 // ── CHRISTMAS INFIELD + FALLING SNOW ──────────────────────────
 let snowPts=null;
-const SNOW_N=420, SNOW_BOX={x:240, y:110, z:240};
+const SNOW_N=HQ?1300:500, SNOW_BOX={x:130, y:60, z:130};
 const snowFlakes=[];
 function buildSnow(){
   const ri=TR-TW/2-6;   // stay well inside the inner rail
@@ -1647,43 +1932,15 @@ function buildSnow(){
     const cz=(r<0.8)?0:STR;
     return {x:Math.cos(ang)*rad, z:cz+Math.sin(ang)*rad};
   }
-  const trunkM=new THREE.MeshStandardMaterial({color:0x5a3a1a,roughness:.9});
-  const pineM =new THREE.MeshStandardMaterial({color:0x1d5c2a,roughness:.85});
-  const pineM2=new THREE.MeshStandardMaterial({color:0x2a7a38,roughness:.85});
-  const snowM =new THREE.MeshStandardMaterial({color:0xf4f8ff,roughness:.6});
   // ── Christmas trees ──
   for(let i=0;i<16;i++){
     const s=infieldSpot();
     const h=7+Math.random()*7;          // 7–14m tall
-    const t=new THREE.Group();
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(h*.05,h*.07,h*.22,8),trunkM);
-    trunk.position.y=h*.11; t.add(trunk);
-    const pm=(i%2)?pineM:pineM2;
-    // three stacked cones
-    [[.5,.20,.42],[.38,.42,.34],[.27,.62,.30]].forEach(c=>{
-      const cone=new THREE.Mesh(new THREE.ConeGeometry(h*c[0],h*c[2],9),pm);
-      cone.position.y=h*c[1]+h*c[2]/2; t.add(cone);
-    });
-    // snowy tip
-    const tip=new THREE.Mesh(new THREE.ConeGeometry(h*.14,h*.14,9),snowM);
-    tip.position.y=h*.88; t.add(tip);
-    // snow ring at the base
-    const ring=new THREE.Mesh(new THREE.CylinderGeometry(h*.42,h*.42,0.05,12),snowM);
-    ring.position.y=0.045; t.add(ring);
+    const t=makeFir(h);
     t.position.set(s.x,0.02,s.z);
     INFIELD_TREES.push({x:s.x, z:s.z, r:h*0.5});   // rail cam keeps clear of these
     t.rotation.y=Math.random()*Math.PI*2;
     scene.add(t);
-  }
-  // ── snow patches on the grass ──
-  for(let i=0;i<12;i++){
-    const s=infieldSpot();
-    const rad=5+Math.random()*13;
-    const patch=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,0.04,18),snowM);
-    patch.scale.x=0.6+Math.random()*0.8;   // squash into irregular ovals
-    patch.rotation.y=Math.random()*Math.PI;
-    patch.position.set(s.x,0.045,s.z);
-    scene.add(patch);
   }
   // ── falling snow ── soft round flakes in a camera-following volume
   const geo=new THREE.BufferGeometry();
@@ -1708,8 +1965,9 @@ function buildSnow(){
   grad.addColorStop(0.5,'rgba(255,255,255,.85)');
   grad.addColorStop(1,'rgba(255,255,255,0)');
   c2.fillStyle=grad; c2.fillRect(0,0,32,32);
-  const mat=new THREE.PointsMaterial({size:0.9,map:new THREE.CanvasTexture(cv),
-    color:0xffffff,transparent:true,opacity:.9,depthWrite:false,sizeAttenuation:true,toneMapped:false});
+  const mat=new THREE.PointsMaterial({size:0.13,map:new THREE.CanvasTexture(cv),
+    color:0xffffff,transparent:true,opacity:.75,depthWrite:false,sizeAttenuation:true,toneMapped:false});
+  lensPoints(mat);
   snowPts=new THREE.Points(geo,mat);
   snowPts.frustumCulled=false;
   snowPts.visible=false;
@@ -1741,65 +1999,52 @@ function updateSnow(dt){
 // ── ELF JOCKEY ────────────────────────────────────────────────────────────────
 function makeElf(coatColor){
   const g = new THREE.Group();
-  const skin =new THREE.MeshStandardMaterial({color:0xf3c894,roughness:.7});
-  const coat =new THREE.MeshStandardMaterial({color:coatColor,roughness:.7});
-  const pants=new THREE.MeshStandardMaterial({color:0x2a4d3a,roughness:.7});
-  const boot =new THREE.MeshStandardMaterial({color:0x2a1a0a,roughness:.8});
-  const gold =new THREE.MeshStandardMaterial({color:0xd9a233,roughness:.4,metalness:.4});
-  const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6});
-  const dark =new THREE.MeshStandardMaterial({color:0x111111});
-  // Torso + belt
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.20,.4,10),coat);
-  body.castShadow=true; g.add(body);
-  const belt=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.05,12),boot);
-  belt.position.y=-.18; g.add(belt);
-  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.07,.05,.01),gold);
-  buckle.position.set(0,-.18,.18); g.add(buckle);
+  // v8.41: rounded, clothed rider (was plain cones and cylinders)
+  const skin=clothMat(0xe2ab86,'skin'), coat=clothMat(coatColor), pants=clothMat(0x34372f), white=clothMat(0xe4e2da,'trim');
+  const hair=clothMat(0x4a3322,'trim');
+  const boot =new THREE.MeshStandardMaterial({color:0x2a1c12,roughness:.45});
+  const gold =new THREE.MeshStandardMaterial({color:0xb08a3c,roughness:.35,metalness:.8});
+  const dark =new THREE.MeshStandardMaterial({color:0x17110d,roughness:.15});
+  const add=(p,geo,mat,x=0,y=0,z=0)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=true; p.add(m); return m; };
+  const torus=(p,r,t,y,sz=1)=>{ const m=add(p,new THREE.TorusGeometry(r,t,8,24),white,0,y,0); m.rotation.x=Math.PI/2; m.scale.y=sz; return m; };
+  // Jacket (leaning into the ride), belt, fleece hem and collar
+  const tor=new THREE.Group(); tor.position.y=-.2; tor.rotation.x=.16; g.add(tor);
+  const prof=[[.0,-.03],[.15,-.03],[.165,.0],[.142,.1],[.148,.2],[.165,.3],[.15,.365],[.1,.405],[.055,.425],[0,.43]].map(p=>new THREE.Vector2(p[0],p[1]));
+  add(tor,new THREE.LatheGeometry(prof,24),coat).scale.z=.78;
+  torus(tor,.155,.028,-.01,.8); torus(tor,.07,.03,.425,.95);
+  const belt=add(tor,new THREE.CylinderGeometry(.148,.151,.04,24,1,true),boot,0,.1,0); belt.scale.z=.8;
+  add(tor,new THREE.BoxGeometry(.06,.048,.012),gold,0,.1,.121);
   // Head + face — in their own group so a jockey can turn his head (interviews)
   const hg=new THREE.Group(); g.add(hg); g.userData.head=hg;
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),skin);
-  head.position.y=.32; head.castShadow=true; hg.add(head);
-  [-0.045,0.045].forEach(x=>{
-    const e=new THREE.Mesh(new THREE.SphereGeometry(.018,6,6),dark);
-    e.position.set(x,.34,.115); hg.add(e);
-  });
-  const noseMesh=new THREE.Mesh(new THREE.SphereGeometry(.022,6,6),skin);
-  noseMesh.position.set(0,.31,.125);
-  hg.add(noseMesh);
-  // Smile — half a torus, curving down
-  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.035,.009,5,10,Math.PI),
-    new THREE.MeshStandardMaterial({color:0x7a2a1a}));
-  mouth.position.set(0,.285,.118); mouth.rotation.z=Math.PI; hg.add(mouth);
+  add(hg,new THREE.SphereGeometry(.112,24,18),skin,0,.325,.045).scale.set(.9,1.08,.98);
+  add(hg,new THREE.SphereGeometry(.05,14,10),skin,0,.262,.085).scale.set(1.1,.8,1);              // jaw
+  add(hg,new THREE.SphereGeometry(.116,20,14),hair,0,.335,.022).scale.set(.94,1.02,.92);          // hair
   [-1,1].forEach(s=>{
-    const ear=new THREE.Mesh(new THREE.ConeGeometry(.035,.12,5),skin);
-    ear.position.set(s*.13,.34,-.01); ear.rotation.z=s*Math.PI/2.2; hg.add(ear);
+    add(hg,new THREE.SphereGeometry(.0165,10,8),white,s*.038,.338,.142).scale.set(1.15,.8,.6);
+    add(hg,new THREE.SphereGeometry(.0095,8,8),dark,s*.038,.337,.151);
+    const br=add(hg,new THREE.SphereGeometry(.02,8,6),hair,s*.04,.362,.143); br.scale.set(1.15,.28,.4); br.rotation.z=-s*.12;
+    const ear=add(hg,new THREE.ConeGeometry(.026,.1,10),skin,s*.118,.35,.03); ear.rotation.z=-s*1.05; ear.scale.z=.5;
   });
-  // Hat
-  const hat=new THREE.Mesh(new THREE.ConeGeometry(.15,.4,12),coat);
-  hat.position.y=.65; hat.rotation.x=-.18; hat.castShadow=true; hg.add(hat);
-  const band=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.05,12),white);
-  band.position.y=.47; hg.add(band);
-  const pom=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),white);
-  pom.position.set(.06,.86,.06); hg.add(pom);
-  // Arms
+  const nose=add(hg,new THREE.SphereGeometry(.0175,10,8),skin,0,.312,.160); nose.scale.set(.85,1.05,1);
+  const mouth=add(hg,new THREE.TorusGeometry(.024,.0042,6,12,Math.PI),new THREE.MeshStandardMaterial({color:0x7c3a30,roughness:.6}),0,.283,.142);
+  mouth.rotation.z=Math.PI; mouth.scale.y=.45;
+  // Felt hat that flops back, fleece brim and bobble
+  const hatG=new THREE.CylinderGeometry(.008,.117,.32,24,10,true), hp=hatG.attributes.position;
+  for(let i=0;i<hp.count;i++){ const t=(hp.getY(i)+.16)/.32; hp.setZ(i,hp.getZ(i)-t*t*.17); hp.setY(i,hp.getY(i)-t*t*.085); hp.setX(i,hp.getX(i)*(1+.05*Math.sin(t*14))); }
+  hatG.computeVertexNormals(); add(hg,hatG,coat,0,.545,.035);
+  const br=torus(hg,.106,.027,.395,1); br.position.z=.035; br.rotation.x=Math.PI/2+.1;
+  add(hg,new THREE.SphereGeometry(.036,12,10),white,0,.615,-.145);
+  // Arms: bent, hands together on the reins
   [-1,1].forEach(s=>{
-    const pv=new THREE.Group();
-    pv.position.set(s*.18,.05,0);
-    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.32,6),coat);
-    arm.position.y=-.16; arm.castShadow=true; pv.add(arm);
-    pv.rotation.x=-.95; g.add(pv);
-    const hand=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),skin);
-    hand.position.set(s*.16,-.05,.28); g.add(hand);
-  });
-  // Legs — riding position: thighs spread out over the reindeer's back, shins
-  // hanging down its sides, boots in the stirrups
-  [-1,1].forEach(s=>{
-    const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.055,.05,.26,7),pants);
-    thigh.position.set(s*.25,-.25,.04); thigh.rotation.z=s*1.25; thigh.castShadow=true; g.add(thigh);
-    const shin=new THREE.Mesh(new THREE.CylinderGeometry(.05,.045,.26,7),pants);
-    shin.position.set(s*.37,-.4,.06); shin.rotation.z=s*.15; shin.castShadow=true; g.add(shin);
-    const b=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.15),boot);
-    b.position.set(s*.39,-.54,.09); g.add(b);
+    g.add(limb([s*.145,.125,.05],[s*.215,-.03,.12],.05,.043,coat));
+    g.add(limb([s*.215,-.03,.12],[s*.085,-.06,.285],.043,.034,coat));
+    const cuff=add(g,new THREE.TorusGeometry(.034,.014,8,14),white,s*.092,-.059,.275); cuff.lookAt(s*.3,-.04,-.2);
+    add(g,new THREE.SphereGeometry(.037,12,10),boot,s*.075,-.062,.31).scale.set(.85,.85,1.15);    // gloves
+    // Legs — riding position: knees over the back, boots down the flanks
+    g.add(limb([s*.08,-.2,.0],[s*.285,-.255,.14],.07,.055,pants));
+    g.add(limb([s*.285,-.255,.14],[s*.315,-.5,.0],.053,.04,pants));
+    g.add(limb([s*.31,-.42,.045],[s*.318,-.565,-.01],.05,.044,boot));
+    g.add(limb([s*.318,-.575,-.01],[s*.322,-.585,.095],.042,.03,boot));
   });
   return g;
 }
@@ -1843,14 +2088,18 @@ function setupDeer(deerScene, runClip, idleClip, idx){
   // Colour tint
   // Tints are sRGB hex - convert, or the tans wash out to cream (v8.21)
   const tint=new THREE.Color(COLORS[idx]).convertSRGBToLinear();
+  let bodyMesh=null;
   deerScene.traverse(n=>{
     if(!n.isMesh) return;
-    const orig=Array.isArray(n.material)?n.material[0]:n.material;
-    const mat=orig.clone();
-    if(mat.color.r+mat.color.g+mat.color.b>0.25) mat.color.multiply(tint);
-    mat.roughness=0.75; mat.metalness=0.0;
+    const mat=(Array.isArray(n.material)?n.material[0]:n.material).clone(), k=mat.name;
+    const C=h=>new THREE.Color(h).convertSRGBToLinear();
+    if(/body_tex/.test(k)){ coatMat(mat,tint); bodyMesh=n; }
+    else if(/jiao_tex/.test(k)) antlerMat(mat);
+    else if(/eye|yandi/.test(k)){ mat.color=C(/yandi/.test(k)?0x050403:0x1d120b); mat.roughness=.12; }   // dark wet eyes
+    else { mat.color=C(/kouqiang/.test(k)?0xb9a58c:0x2a2220); mat.roughness=.6; }
     n.material=mat; n.castShadow=true; n.receiveShadow=true;
   });
+  if(bodyMesh){ const n0=furMeshes.length; addFur(bodyMesh,tint); if(furMeshes.length>n0) deerScene.userData.fur=furMeshes[n0].f; }
 
   // Rudolph's nose
   let headNode=null, noseGroup=null;
@@ -1859,9 +2108,9 @@ function setupDeer(deerScene, runClip, idleClip, idx){
     // raw hex blew out to pink under the sRGB output
     const noseRed=new THREE.Color(0xc8102e).convertSRGBToLinear();
     const nm=new THREE.MeshStandardMaterial(
-      {color:noseRed,emissive:noseRed,emissiveIntensity:1.1,roughness:.25});
+      {color:noseRed,emissive:noseRed,emissiveIntensity:.55,roughness:.25});
     noseGroup=new THREE.Group();
-    noseGroup.add(new THREE.Mesh(new THREE.SphereGeometry(.14,14,14),nm));
+    noseGroup.add(new THREE.Mesh(new THREE.SphereGeometry(.105,24,18),nm));
     scene.add(noseGroup);
     deerScene.traverse(nd=>{
       if(!headNode&&nd.name&&nd.name.toLowerCase().includes('head')
@@ -1878,14 +2127,14 @@ function setupDeer(deerScene, runClip, idleClip, idx){
   // Elf
   const elf=makeElf(ELF_COLORS[idx]); linearize(elf);
   // Saddle cloth in silk colour under the elf
-  const cloth=new THREE.Mesh(
-    new THREE.BoxGeometry(.55,.06,.85),
-    new THREE.MeshStandardMaterial({color:SILKS[idx],roughness:.8}));
-  cloth.position.y=-.24;
+  // (v8.41: curved over the back, was a flat board)
+  const padG=new THREE.CylinderGeometry(.27,.27,.6,28,6,true,-Math.PI/2-.1,Math.PI+.2); padG.rotateX(-Math.PI/2);
+  const cloth=new THREE.Mesh(padG,clothMat(SILKS[idx])); cloth.material.side=THREE.DoubleSide;
+  linearize(cloth); cloth.position.set(0,-.515,.0); cloth.castShadow=true; cloth.receiveShadow=true;
   elf.add(cloth);
   // Floating name tag — canvas sprite, always faces camera
   const tag=makeTag(NAMES[idx], SILKS[idx], (idx===3||idx===8)?'#222':'#fff'); // dark text on yellow/white
-  elf.scale.setScalar(2.2);
+  elf.scale.setScalar(1.85);
   scene.add(elf);
 
   // Animation mixer per deer (clips are shared, mixers are per-instance)
@@ -1903,7 +2152,7 @@ function setupDeer(deerScene, runClip, idleClip, idx){
   scene.add(deerScene);
 
   deerObjs[idx]={
-    group:deerScene, mixer, action, idleAct,
+    fur:deerScene.userData.fur, group:deerScene, mixer, action, idleAct,
     noseGroup, headNode, elf, backBone, tag,
     laneOff, curLane:laneOff, progress:P_GATE, speed:0,
     base:0, surgeF:0, surgeP:0, amp:0,
@@ -2732,7 +2981,7 @@ function tagRowUpdate(on){
   top3.shown.forEach((o,i)=>{
     const isG=(o===grinch), g=o.group.position;
     // anchor: just over the elf's hat (the Grinch stands taller, no rider)
-    _trV.set(g.x, g.y+(isG?3.6:4.1), g.z).project(camera);
+    _trV.set(g.x, g.y+(isG?3.6:3.75), g.z).project(camera);
     const p=tagRowPill(o);
     // content (rebuilt only when it changes)
     const idx=NAMES.indexOf(o.name), bg=isG?'#2f9e44':SILKS[idx];
@@ -2755,7 +3004,7 @@ function tagRowUpdate(on){
     // The ROW's height ignores leaps (they'd lift the row and bring the
     // bounce back): it clears where the deer run on the ground; the wedge
     // still points at the deer, airborne or not. No leaps after 72%.
-    _trV.set(g.x, (isG?g.y:0)+(isG?3.6:4.1), g.z).project(camera);
+    _trV.set(g.x, (isG?g.y:0)+(isG?3.6:3.75), g.z).project(camera);
     items.push({o,p,vis,front, sx, sy, gy:(-_trV.y*.5+.5)*H});
   });
   // drop pills for runners that left the top 3
@@ -3696,7 +3945,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.40.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.41.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
@@ -3947,7 +4196,7 @@ const INTRO_SUPERS={adam:['ADAM','North Pole News · Trackside'], santa:['SANTA 
 function buildSanta(){
   const g=new THREE.Group();
   // sRGB→linear so Santa red stays Santa red (the renderer outputs sRGB; raw hex reads pastel)
-  const M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:r});
+  const M=(c,r=.7)=>{ const m=clothMat(c,r>=.9?'trim':'cloth'); m.roughness=r; m.color.convertSRGBToLinear(); return m; };
   const red=M(0xc8102e), white=M(0xf8f8f8,.9), black=M(0x161616,.5), skin=M(0xf1c9a5), gold=M(0xd9a233,.35);
   [-0.17,0.17].forEach(x=>{
     const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.13,.6,10),red); leg.position.set(x,.42,0); g.add(leg);
@@ -4000,7 +4249,7 @@ function buildSanta(){
 function buildReporter(){
   const g=new THREE.Group();
   // sRGB→linear so Santa red stays Santa red (the renderer outputs sRGB; raw hex reads pastel)
-  const M=(c,r=.7)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:r});
+  const M=(c,r=.7)=>{ const m=clothMat(c,r>=.9?'trim':'cloth'); m.roughness=r; m.color.convertSRGBToLinear(); return m; };
   const suit=M(0x1f2a44), shirt=M(0xf4f4f4), tie=M(0xc8102e), skin=M(0xe7b98f), hair=M(0x4a2c17,.9), shoe=M(0x151515,.4);
   [-0.12,0.12].forEach(x=>{
     const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.85,8),suit); leg.position.set(x,.48,0); g.add(leg);
@@ -4326,6 +4575,7 @@ function animate(){
   speedBtn.style.display = racing ? 'block' : 'none';
   updateSparkles(rawDt);
   updateSnow(rawDt);
+  if(!paused && !replayActive) kickUpdate(dt);
   crowdUpdate();
   updateStandCrowd(rawDt);
   if(intro.active){ updateIntro(rawDt); render(); return; }
