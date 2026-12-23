@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.39.0</title>
+<title>Reindeer Dash v8.40.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -33,6 +33,10 @@ canvas{display:block;}
 .t3chip:first-child{border-color:#f4c95d;}
 .t3pos{color:#f4c95d;font-size:.72em;font-weight:800;}
 .t3sw{width:1em;height:1em;border-radius:50%;border:2px solid #fff;flex:none;}
+/* sweepstake: 5 chips; two lines on an upright phone */
+#top3.five{flex-wrap:wrap;justify-content:center;width:98vw;}
+#top3.five .t3chip{font-size:clamp(.7rem,1.7vw,1.6rem);}
+#top3.five .t3who{max-width:11em;}
 .t3chip.pop{animation:t3pop .45s ease-out;}
 .t3txt{display:flex;flex-direction:column;line-height:1.05;}
 .t3who{font-size:.5em;font-weight:600;color:#c6d2ec;letter-spacing:0;max-width:14em;overflow:hidden;text-overflow:ellipsis;}
@@ -96,7 +100,7 @@ canvas{display:block;}
 .trTxt{display:flex;flex-direction:column;line-height:1.08;min-width:0;}
 .trName{white-space:nowrap;}
 .trWho{font-size:.62em;font-weight:700;opacity:.95;background:rgba(20,26,44,.45);color:#fff;
-  border-radius:.6em;padding:0 .45em;margin-top:.12em;white-space:normal;line-height:1.15;}
+  border-radius:.6em;padding:0 .45em;margin-top:.12em;white-space:normal;line-height:1.15;overflow-wrap:anywhere;}
 @keyframes t3pop{0%{transform:scale(1.18);background:rgba(244,201,93,.55);}100%{transform:scale(1);}}
 #timer{top:44px;right:18px;text-align:right;font-size:clamp(.7rem,1.2vw,1rem);color:#c6d2ec;font-variant-numeric:tabular-nums;}
 #pauseBtn{position:fixed;top:40px;right:76px;z-index:6;width:30px;height:30px;border-radius:50%;
@@ -223,7 +227,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.39.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.40.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -280,7 +284,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.39.0';
+const VERSION='v8.40.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#c47a3a','#b86d45','#d49050','#a05c2e','#c88048','#b07040','#d4a060','#985030','#b0503a'];   // deer coat tints (sRGB); Rudolph a red-brown so his nose stands out
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -2577,6 +2581,13 @@ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e
 // tags) follow, so nose-to-nose runners don't make it flicker.
 const TOP3_HOLD=0.35;
 const top3={shown:[], cand:null, candT:0, el:null};
+// How many runners get a name pill: 3; at a Family Sweepstake 5, and the whole
+// field along the backstretch (Tom, Dec 2026). The bottom strip shows max 5.
+function tagCount(){
+  if(partyMode()!=='sweep') return 3;
+  const ld=leader(), f=ld ? (ld.progress-P_GATE)/1.25 : 0;
+  return (f>=SEG.back && f<SEG.far) ? 9 : 5;
+}
 function top3Raw(){
   const rs=deerObjs.filter(Boolean);
   if(grinch && grinch.group.visible && (grinch.landed||grinch.finished)) rs.push(grinch);
@@ -2586,7 +2597,7 @@ function top3Raw(){
       return a.finished?-1:1;
     }
     return b.progress-a.progress;
-  }).slice(0,3);
+  }).slice(0,tagCount());
 }
 function top3Update(dt){
   const raw=top3Raw();
@@ -2600,8 +2611,9 @@ function top3Update(dt){
 function top3Commit(list){
   const old=top3.shown; top3.shown=list; top3.cand=null;
   const el=top3.el||(top3.el=document.getElementById('top3'));
-  const ord=['1st','2nd','3rd'];
-  el.innerHTML=list.map((o,i)=>{
+  const ord=['1st','2nd','3rd','4th','5th'];
+  el.classList.toggle('five', list.length>3);
+  el.innerHTML=list.slice(0,5).map((o,i)=>{
     const isG=(o===grinch), c=isG?'#2f9e44':SILKS[NAMES.indexOf(o.name)];
     const moved=old[i]!==o ? ' pop' : '';
     return `<div class="t3chip${moved}"><span class="t3pos">${ord[i]}</span>`+
@@ -2714,6 +2726,9 @@ function tagRowUpdate(on){
   const W=innerWidth, H=innerHeight;
   camera.updateMatrixWorld();
   const items=[];
+  // Landscape: one row. Upright phone: rows of three, leaders in the top row
+  const n=top3.shown.length, perRow=(n>3 && W>=H) ? n : 3;
+  const maxW=Math.floor((W-16-10*(perRow-1))/perRow);   // a row of pills always fits across
   top3.shown.forEach((o,i)=>{
     const isG=(o===grinch), g=o.group.position;
     // anchor: just over the elf's hat (the Grinch stands taller, no rider)
@@ -2722,11 +2737,11 @@ function tagRowUpdate(on){
     // content (rebuilt only when it changes)
     const idx=NAMES.indexOf(o.name), bg=isG?'#2f9e44':SILKS[idx];
     const fg=(idx===3||idx===8)?'#222':'#fff';
-    const who=isG?'':whoList(o.name,4);
-    const maxW=Math.floor((W-16-20)/3);               // three pills always fit across
+    const who=isG?'':whoList(o.name, n>5 ? 99 : 4);
     const key=i+'|'+o.name+'|'+who+'|'+maxW;
     if(p.key!==key){
       p.key=key; p.div.style.maxWidth=maxW+'px';
+      p.div.style.fontSize = n>3 ? `min(clamp(12px,min(3.1vh,3.4vw),30px),${(maxW/7.2).toFixed(1)}px)` : '';
       p.div.style.background=bg; p.div.style.color=fg;
       p.div.innerHTML=`<span class="trBadge">${i+1}</span><span class="trTxt"><span class="trName">${escH(o.name)}</span>`+
         (who?`<span class="trWho">${escH(who)}</span>`:'')+`</span>`;
@@ -2735,12 +2750,13 @@ function tagRowUpdate(on){
       p.grad.querySelectorAll('stop').forEach(st=>st.setAttribute('stop-color',bg));
     }
     if(!p.w || !p.h){ p.div.style.display='flex'; p.w=p.div.offsetWidth; p.h=p.div.offsetHeight; }
-    const vis=_trV.z<1, sx=(_trV.x*.5+.5)*W, sy=(-_trV.y*.5+.5)*H;
+    const front=_trV.z<1, vis=front||n>3;   // sweepstake: a runner behind the lens keeps its pill (no wedge)
+    const sx=front ? (_trV.x*.5+.5)*W : (_trV.x>0?0:W), sy=(-_trV.y*.5+.5)*H;
     // The ROW's height ignores leaps (they'd lift the row and bring the
     // bounce back): it clears where the deer run on the ground; the wedge
     // still points at the deer, airborne or not. No leaps after 72%.
     _trV.set(g.x, (isG?g.y:0)+(isG?3.6:4.1), g.z).project(camera);
-    items.push({o,p,vis, sx, sy, gy:(-_trV.y*.5+.5)*H});
+    items.push({o,p,vis,front, sx, sy, gy:(-_trV.y*.5+.5)*H});
   });
   // drop pills for runners that left the top 3
   tagRow.pills.forEach((p,o)=>{ if(!top3.shown.includes(o)){ p.div.style.display='none'; p.poly.setAttribute('points',''); p.x=null; } });
@@ -2748,13 +2764,16 @@ function tagRowUpdate(on){
   items.filter(it=>!it.vis).forEach(it=>{ it.p.div.style.display='none'; it.p.poly.setAttribute('points',''); });
   if(!live.length) return;
   // Row height: bottom edge 18px above the highest anchor, within limits
-  const rowH=Math.max(...live.map(it=>it.p.h));
+  const rowOf=it=>Math.floor(top3.shown.indexOf(it.o)/perRow);
+  const rows=[]; live.forEach(it=>{ const k=rowOf(it); (rows[k]=rows[k]||[]).push(it); });
+  const lines=rows.filter(Boolean), lineH=lines.map(l=>Math.max(...l.map(it=>it.p.h)));
+  const rowH=lineH.reduce((a,b)=>a+b,0)+6*(lines.length-1);   // the whole block
   const topMin=64;                                   // clear of the shot label/buttons
-  const want=Math.max(topMin+rowH, Math.min(H*0.62, Math.min(...live.map(it=>it.gy))-18));
+  const want=Math.max(topMin+rowH, Math.min(H*0.62, Math.min(...live.filter(it=>it.front).map(it=>it.gy))-18));
   if(tagRow.bottom==null) tagRow.bottom=want;
   else if(want<tagRow.bottom) tagRow.bottom+=(want-tagRow.bottom)*(1-Math.exp(-dt*14));   // up: fast
   else if(want>tagRow.bottom+24) tagRow.bottom+=(want-24-tagRow.bottom)*(1-Math.exp(-dt*0.9)); // down: slow
-  const bottom=tagRow.bottom, top=bottom-rowH;
+  const blockBottom=tagRow.bottom;
   // Sideways ORDER (Tom, v8.31 — from his screenshots): always place order,
   // with 1st on the side of the screen the field is RUNNING TOWARD: running
   // right -> 3 2 1, running left -> 1 2 3. Wedges may cross (Tom: fine).
@@ -2784,9 +2803,14 @@ function tagRowUpdate(on){
     else { tagRow.cand=dirWant; tagRow.candT=0; }
   } else { tagRow.cand=0; tagRow.candT=0; }
   if(!tagRow.dir) tagRow.dir=-1;                       // default: 1 2 3 left to right
+  tagRow.flipT=Math.max(0,tagRow.flipT-dt);
+  let lineTop=blockBottom-rowH;
+  lines.forEach((l,k)=>{ lineTop+=lineH[k]; tagRowLine(l, lineTop, dt, W, H); lineTop+=6; });
+}
+// One line of pills, in place order, bottoms at `bottom`
+function tagRowLine(live, bottom, dt, W, H){
   live.sort((a,b)=>top3.shown.indexOf(a.o)-top3.shown.indexOf(b.o));
   if(tagRow.dir>0) live.reverse();                      // running right: 1st on the right
-  tagRow.flipT=Math.max(0,tagRow.flipT-dt);
   const gap=10, m=8;
   const xs=live.map(it=>Math.min(W-m-it.p.w/2, Math.max(m+it.p.w/2, it.sx)));
   for(let pass=0; pass<6; pass++){
@@ -2806,6 +2830,11 @@ function tagRowUpdate(on){
     const a=live[i-1].p, b=live[i].p, need=(a.w+b.w)/2+gap, have=b.x-a.x;
     if(have<need){ const d=(need-have)/2; a.x-=d; b.x+=d; }
   }
+  // ...nor be pushed off either edge (they always fit: see maxW)
+  if(tagRow.flipT<=0){
+    let e=m; live.forEach(it=>{ it.p.x=Math.max(it.p.x, e+it.p.w/2); e=it.p.x+it.p.w/2+gap; });
+    e=W-m; for(let i=live.length-1;i>=0;i--){ const p=live[i].p; p.x=Math.min(p.x, e-p.w/2); e=p.x-p.w/2-gap; }
+  }
   live.forEach((it,i)=>{
     const p=it.p;
     p.div.style.display='flex';
@@ -2815,7 +2844,7 @@ function tagRowUpdate(on){
     const tx=Math.max(-50,Math.min(W+50,it.sx)), ty=Math.max(-50,Math.min(H+50,it.sy));
     // A deer leaping ABOVE the row gets its wedge from the pill's top edge
     const up = ty < bottom-p.h-6, ey = up ? bottom-p.h+2 : by;
-    if(up || ty>by+6){
+    if(it.front && (up || ty>by+6)){
       p.poly.setAttribute('points',`${(p.x-half).toFixed(1)},${ey} ${(p.x+half).toFixed(1)},${ey} ${tx.toFixed(1)},${ty.toFixed(1)}`);
       p.grad.setAttribute('x1',p.x); p.grad.setAttribute('y1',ey);
       p.grad.setAttribute('x2',tx); p.grad.setAttribute('y2',ty);
@@ -3667,7 +3696,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.39.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.40.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>

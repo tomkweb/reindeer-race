@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.39.0 (version string appears in exactly 4 places —
+- **Current version:** v8.40.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -214,6 +214,11 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   - v8.33.0 (Tom: room for longer/more names): each pill shows up to 4 backers
     (+N beyond), the names line wraps, and a pill is capped at a third of the
     screen width so all three always fit.
+- **v8.40.0 (Tom, Family Sweepstake only):** `tagCount()` = 5 pills + 5 strip chips, and
+  all 9 pills with ALL their guests along the backstretch (`SEG.back`→`SEG.far`; the strip
+  stays at 5). Race-only and Betting party stay at 3. Landscape: one row, font shrunk to fit;
+  upright phone: rows of 3, leaders on top (`tagRowLine` per line). Pills never leave the
+  screen; a runner behind the lens keeps its pill without a wedge.
 - History: v8.26 big 3D pills + dots → v8.27 numbered, others hidden →
   v8.28 bettors flash on the 3D tags → v8.29 stacking order + smoothing
   (still too bouncy) → v8.30 the row. The 3D ranked/bettor texture code in
