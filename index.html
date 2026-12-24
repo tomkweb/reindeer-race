@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.45.2</title>
+<title>Reindeer Dash v8.45.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -228,7 +228,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.2</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.3</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -285,7 +285,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.45.2';
+const VERSION='v8.45.3';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#a87d52','#8f6440','#c09a6c','#74523a','#ab8a62','#86603f','#cdb48c','#664a36','#8c4128'];   // natural reindeer coats (sRGB); Rudolph a red-brown
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -2022,6 +2022,28 @@ function updateSnow(dt){
 }
 
 // ── ELF JOCKEY ────────────────────────────────────────────────────────────────
+// The jockey's painted smile is his top lip and never moves (so he looks the same
+// in the races). Talking drops a second lip below it from the corners, with a
+// dark mouth and teeth in the gap; everything hugs the curve of the face.
+function elfMouth(hg,lipMat){
+  const W=.0238, sq=v=>Math.sqrt(Math.max(0,v));
+  const top=x=>.283-.45*sq(.024*.024-x*x), gap=x=>.021*(1-(x/W)*(x/W));
+  const face=(x,y)=>Math.max(.045+.1098*sq(1-(x/.1008)**2-((y-.325)/.121)**2), .085+.05*sq(1-(x/.055)**2-((y-.262)/.04)**2));
+  const mk=(geo,mat)=>{ const m=new THREE.Mesh(geo,mat); m.visible=false; m.frustumCulled=false; hg.add(m); return m; };
+  const N=14, R=6, sheet=(c,r)=>mk(new THREE.PlaneGeometry(1,1,N,R),new THREE.MeshStandardMaterial({color:c,roughness:r}));
+  const hole=sheet(0x2a0c0a,.7), teeth=sheet(0xe9e2d4,.35);
+  const lay=(m,o,a,b,out)=>{ const p=m.geometry.attributes.position; let i=0;   // a..b = how far down the gap
+    for(let r=0;r<=R;r++) for(let c=0;c<=N;c++){ const x=W*(c/N*2-1), y=top(x)-o*gap(x)*(a+(b-a)*r/R); p.setXYZ(i++,x,y,face(x,y)+out); }
+    p.needsUpdate=true; };
+  const pts=[]; for(let k=0;k<=16;k++){ const x=-W*Math.cos(k/16*Math.PI); pts.push(new THREE.Vector3(x,top(x),0)); }
+  const lip=mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.0036,6),lipMat), base=lip.geometry.attributes.position.array.slice();
+  return {open:0, hole, set(o){
+    hole.visible=lip.visible=o>.05; teeth.visible=o>.2; if(!hole.visible) return;
+    lay(hole,o,0,1,.0008); if(teeth.visible) lay(teeth,o,.04,.3,.0016);
+    const p=lip.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){ const x=base[i*3], cx=Math.max(-W,Math.min(W,x)), y=base[i*3+1]-o*gap(cx); p.setXYZ(i,x,y,base[i*3+2]+face(cx,top(cx)-o*gap(cx))); }
+    p.needsUpdate=true; }};
+}
 function makeElf(coatColor){
   const g = new THREE.Group();
   // v8.41: rounded, clothed rider (was plain cones and cylinders)
@@ -2053,6 +2075,7 @@ function makeElf(coatColor){
   const nose=add(hg,new THREE.SphereGeometry(.0175,10,8),skin,0,.312,.160); nose.scale.set(.85,1.05,1);
   const mouth=add(hg,new THREE.TorusGeometry(.024,.0042,6,12,Math.PI),new THREE.MeshStandardMaterial({color:0x7c3a30,roughness:.6}),0,.283,.142);
   mouth.rotation.z=Math.PI; mouth.scale.y=.45;
+  g.userData.mouth=elfMouth(hg,mouth.material);
   // Felt hat that flops back, fleece brim and bobble
   const hatG=new THREE.CylinderGeometry(.008,.117,.32,24,10,true), hp=hatG.attributes.position;
   for(let i=0;i<hp.count;i++){ const t=(hp.getY(i)+.16)/.32; hp.setZ(i,hp.getZ(i)-t*t*.17); hp.setY(i,hp.getY(i)-t*t*.085); hp.setX(i,hp.getX(i)*(1+.05*Math.sin(t*14))); }
@@ -2475,6 +2498,7 @@ function mouthOf(head,y,z,w,lip,curve=.012){
 function talkFace(ud,talking,t){
   const o=talking ? lipOpen() : 0;
   if(ud.mouth){ const m=ud.mouth; m.open=(m.open||0)+(o-(m.open||0))*.45;
+    if(m.set) return m.set(m.open);                          // jockey
     m.inside.visible=m.open>.05; m.inside.scale.y=.002+.017*m.open; m.inside.position.y=-.012*m.open; m.lo.position.y=-.024*m.open; m.teeth.visible=m.open>.25; }
   if(ud.lids){ const c=(performance.now()/1000+(ud.seed||0))%3.7, b=c<.16?Math.sin(c/.16*Math.PI):0;
     ud.lids.forEach(l=>{ l.rotation.x=l.userData.open+(.55-l.userData.open)*b; }); }
@@ -4196,7 +4220,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.2</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.3</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
@@ -4798,7 +4822,8 @@ function endIntro(){
   if(star && intro.saved){ star.group.position.copy(intro.saved.p); star.group.rotation.set(0,intro.saved.r,0); star.group.visible=intro.saved.v; }
   if(star && star.noseGroup) star.noseGroup.scale.setScalar(1);
   if(star===flinch) flinchLaughReset();
-  if(star && star.elf && star.elf.userData.head) star.elf.userData.head.rotation.y=0;
+  if(star && star.elf && star.elf.userData.head){ star.elf.userData.head.rotation.y=0;
+    const m=star.elf.userData.mouth; if(m){ m.open=0; talkFace({mouth:m},false); } }   // race with a shut mouth
   intro.santa.visible=intro.adam.visible=intro.carrot.visible=false;
   if(intro.light){ hemiLight.intensity=intro.light[0]; sunLight.intensity=intro.light[1]; }
   deerObjs.forEach(d=>{ if(d&&d.tag) d.tag.visible=true; });
@@ -4832,7 +4857,7 @@ function updateIntro(dt){
   const hoho=talk(S) && /ho ho/i.test(text);
   sh.belly.scale.set(1+(hoho?Math.sin(t*22)*0.03:0), 1.05+(hoho?Math.sin(t*22)*0.04:0), .92);
   ah.head.rotation.x = talk(A) ? Math.sin(t*8)*0.05 : 0;
-  talkFace(sh,talk(S),t); talkFace(ah,talk(A),t); if(isG) talkFace(rud.group.userData,talk(G),t);
+  talkFace(sh,talk(S),t); talkFace(ah,talk(A),t); if(isG) talkFace(rud.group.userData,talk(G),t); else if(rud.elf) talkFace(rud.elf.userData,talk(E),t);
   // Santa's right hand follows the trophy
   poseArm(sh.armR, intro.carrot.visible ? intro.santa.worldToLocal(intro.carrot.position.clone()).add(V3(-.02,.03,-.02)) : V3(.5,1.02,.24), V3(.7,-.5,-.6));
   // Adam turns toward whoever has the floor (Santa on his right of screen-left,

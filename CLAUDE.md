@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.45.2 (version string appears in exactly 4 places —
+- **Current version:** v8.45.3 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -444,7 +444,8 @@ mesh from soft bumps), `hairGeo` (hair/beard grown off the head shape), `eyes` (
 - Who Wins? says Flinch too since its v1.9.0; keep the two apps' wording matched.
 - Lip sync (v8.45.2, Tom: Santa's voice was out of step with his mouth): `lip*` functions above `introSpeak`. The
   mouth starts on the speech `start` event, not the caption; one opening per syllable, shut at punctuation; re-aligned by
-  `boundary` events where the voice sends them, otherwise by a pace learned per speaker. Jockeys' mouths don't move.
+  `boundary` events where the voice sends them, otherwise by a pace learned per speaker. Jockeys talk too since v8.45.3
+  (`elfMouth`: the painted smile is the fixed top lip, a second lip drops below it; hidden in races).
 - Jockey head pivot is at z=.055 (v8.45.2): the jacket leans forward, so at 0 the head sat behind the collar.
 - Flinch runs (`flinchLimbs`). A 1/2000-size clone at the gate compiles his
   materials early, so his entrance doesn't stutter (worst frame 19 ms).
