@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.45.1</title>
+<title>Reindeer Dash v8.45.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -228,7 +228,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.1</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.2</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -285,7 +285,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.45.1';
+const VERSION='v8.45.2';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#a87d52','#8f6440','#c09a6c','#74523a','#ab8a62','#86603f','#cdb48c','#664a36','#8c4128'];   // natural reindeer coats (sRGB); Rudolph a red-brown
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -2040,7 +2040,7 @@ function makeElf(coatColor){
   const belt=add(tor,new THREE.CylinderGeometry(.148,.151,.04,24,1,true),boot,0,.1,0); belt.scale.z=.8;
   add(tor,new THREE.BoxGeometry(.06,.048,.012),gold,0,.1,.121);
   // Head + face — in their own group so a jockey can turn his head (interviews)
-  const hg=new THREE.Group(); g.add(hg); g.userData.head=hg;
+  const hg=new THREE.Group(); hg.position.set(0,-.008,.055); g.add(hg); g.userData.head=hg;   // over the collar: the jacket leans forward
   add(hg,new THREE.SphereGeometry(.112,24,18),skin,0,.325,.045).scale.set(.9,1.08,.98);
   add(hg,new THREE.SphereGeometry(.05,14,10),skin,0,.262,.085).scale.set(1.1,.8,1);              // jaw
   add(hg,new THREE.SphereGeometry(.116,20,14),hair,0,.335,.022).scale.set(.94,1.02,.92);          // hair
@@ -2473,7 +2473,7 @@ function mouthOf(head,y,z,w,lip,curve=.012){
   return {g,inside,teeth,lo,up};
 }
 function talkFace(ud,talking,t){
-  const o=talking ? Math.max(0,.45+.55*Math.sin(t*17)*Math.sin(t*6.3+1)) : 0;
+  const o=talking ? lipOpen() : 0;
   if(ud.mouth){ const m=ud.mouth; m.open=(m.open||0)+(o-(m.open||0))*.45;
     m.inside.visible=m.open>.05; m.inside.scale.y=.002+.017*m.open; m.inside.position.y=-.012*m.open; m.lo.position.y=-.024*m.open; m.teeth.visible=m.open>.25; }
   if(ud.lids){ const c=(performance.now()/1000+(ud.seed||0))%3.7, b=c<.16?Math.sin(c/.16*Math.PI):0;
@@ -4196,7 +4196,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.1</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.2</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
@@ -4608,23 +4608,57 @@ function introPickVoices(){
 }
 const INTRO_STYLE={adam:{pitch:.95, rate:1.08}, santa:{pitch:.68, rate:.88}, elf:{pitch:1.8, rate:1.15},
   flinch:{pitch:.6, rate:.95}};  // pitch extremes sound quieter on phone speakers
+// ── LIP SYNC ── the mouth follows the VOICE, not the caption: it starts on the
+// speech engine's 'start' event (cloud and phone voices can take a second or
+// more), opens once per syllable, shuts at commas and full stops, re-aligns on
+// every word the engine reports, and learns each voice's real pace line by line.
+const lip={on:false, words:[], total:0, pos0:0, t0:0, cap:Infinity, pace:{}, who:''};
+function lipLoad(who,text){
+  const rate=INTRO_STYLE[who].rate; let t=0; lip.words=[]; lip.who=who; lip.on=false; lip.cap=Infinity;
+  for(const m of text.matchAll(/\S+/g)){
+    const w=m[0].toLowerCase(), core=w.replace(/[^a-z0-9]/g,''); if(!core) continue;
+    const n=Math.max(1,(core.replace(/e$/,'').match(/[aeiouy]+|\d/g)||[]).length), d=(.09+.15*n)/rate;
+    lip.words.push({c:m.index,t,d,n}); t+=d+(/[.!?…]["')]*$/.test(w)?.42:/[,;:—-]["')]*$/.test(w)?.2:0)/rate;
+  }
+  lip.total=t;
+}
+function lipStart(){ lip.on=true; lip.pos0=0; lip.t0=performance.now(); }
+function lipWord(ci){
+  let i=lip.words.findIndex(w=>w.c>ci); i=(i<0?lip.words.length:i)-1; if(i<0) return;
+  lip.on=true; lip.pos0=lip.words[i].t; lip.t0=performance.now();
+  lip.cap=lip.words[i].t+lip.words[i].d;                    // wait there, mouth shut, for the next word
+}
+function lipOpen(){
+  const p=Math.min(lip.cap, lip.pos0+(performance.now()-lip.t0)/1000/(lip.pace[lip.who]||1));
+  const w=lip.words.find(w=>p>=w.t && p<w.t+w.d); if(!w) return 0;
+  const k=(p-w.t)/w.d*w.n; return Math.sin((k%1)*Math.PI)*(.72+.28*Math.sin(w.c*2.1+Math.floor(k)*1.7));
+}
 function introSpeak(who, text, done, avoid){
+  lipLoad(who,text);
   clearTimeout(intro.timer);
   const words=text.split(/\s+/).length;
   // Fallback clock: if speech is off/unavailable (or 'end' never fires), the
   // captions still advance at a natural reading pace
   intro.timer=setTimeout(done, (words/2.4)*1000/INTRO_STYLE[who].rate + 1400);
-  if(!ann.on || !window.speechSynthesis) return;
+  if(!ann.on || !window.speechSynthesis){ lipStart(); return; }
   try{
     speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
+    const u=new SpeechSynthesisUtterance(text); intro.utt=u;
+    const mine=()=>intro.utt===u && intro.active && !intro.paused;
+    let t0=0, heard=false;
+    u.onstart=()=>{ if(mine()){ t0=performance.now(); lipStart(); } };
+    u.onboundary=e=>{ if(mine() && (!e.name||e.name==='word')){ heard=true; lipWord(e.charIndex); } };
     const lang=(who==='elf'?'en-AU':who==='santa'?'en-GB':'en-US');
     const v=ttsVoice(intro.voices[who], lang, who!=='elf', avoid);
     if(v){ u.voice=v; u.lang=v.lang; } else u.lang=lang;
     const failed=ttsGuard(u, v, bad=>{ if(intro.active && !intro.paused) introSpeak(who, text, done, bad); });
     u.onerror=e=>{ failed(e); };
     u.pitch=INTRO_STYLE[who].pitch; u.rate=INTRO_STYLE[who].rate; u.volume=1;
-    u.onend=()=>{ clearTimeout(intro.timer); intro.timer=setTimeout(done, 380); };
+    u.onend=()=>{
+      if(mine()){ lip.on=false;
+        const r=(performance.now()-t0)/1000/lip.total;       // how fast this voice really talks
+        if(t0 && !heard && r>.5 && r<2.2) lip.pace[who]=r; }
+      clearTimeout(intro.timer); intro.timer=setTimeout(done, 380); };
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -4779,7 +4813,7 @@ function updateIntro(dt){
   if(!isG){ rud.mixer.timeScale=1; rud.mixer.update(dt); }
   trackAttachments();                   // seats the jockeys + places Rudolph's nose
   const line=intro.lines[intro.i]||[], who=line[0], text=line[1]||'';
-  const t=intro.lineT, talk=k=>who===k && t<20;
+  const t=intro.lineT, talk=k=>who===k && lip.on;
   // The jockey rides facing forward, turned ¾ toward the camera from the saddle
   // The jockey rides facing forward (a slight turn); his HEAD turns to the camera
   if(rud.elf){ rud.elf.rotation.y=rud.group.rotation.y+0.35;
