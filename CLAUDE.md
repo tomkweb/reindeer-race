@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.42.0 (version string appears in exactly 4 places —
+- **Current version:** v8.45.0 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -31,7 +31,7 @@ commit. Pages redeploys in 2–5 min. Other repo files: `scene.gltf`
   The lever is surge FREQUENCY; surge amplitude and the per-frame ±1.5% noise
   barely change the count.
 - **Measure in the real page:** `?leadsim=100` runs 100 silent races flat out
-  (no Grinch, no sound, ~1.2s/race) and prints mean/median/p10/p90 lead
+  (no Flinch, no sound, ~1.2s/race) and prints mean/median/p10/p90 lead
   changes, closer win % and far-turn-leader win % in a green box (#simOut) +
   console. Drive it with Playwright (see Top-3 section). Headless Chrome is too slow for multi-race stats — use
   the Node mirror (scratchpad `leadsim.js` pattern)
@@ -44,17 +44,17 @@ commit. Pages redeploys in 2–5 min. Other repo files: `scene.gltf`
   it a whisker short
 - Closer is band-exempt during its kick — WITHOUT this, the band drags it
   back after it takes the lead and it gets re-passed (bug fixed in v7.8)
-- **The Grinch (v8.25.0 rules):** never race 1, never a 🎓 practice race; from
+- **Flinch (v8.25.0 rules):** never race 1, never a 🎓 practice race; from
   race 2 on a 1-in-4 chance per race, never twice in a row (`configureRace`,
-  `lastWasGrinch`). `?grinch=1` forces him into every real race for home
+  `lastWasGrinch`). `?flinch=1` forces him into every real race for home
   testing. Drops from 42m at the
   stretch halfway point, lands ahead of the leader, steals the race
   (2.2× cap, verified 20/20 vs a winning-mode closer). Takes place 1 in
   results, winner cam, and photo finish. Built from primitives in
-  buildGrinch(). NOT bettable in Who Wins? (Derby Day SMS) — Tom taps
-  "The Grinch won" there and every pool carries over to the next race
+  buildFlinch(). NOT bettable in Who Wins? (Derby Day SMS) — Tom taps
+  "Flinch won" there and every pool carries over to the next race
 - **🎓 Practice race** button (title card, and after a practice race): same
-  race, never a Grinch, doesn't count toward raceCount. Used for the guests'
+  race, never a Flinch, doesn't count toward raceCount. Used for the guests'
   pretend-money practice round before race 1
 - No-fly zone: no new leaps after 72% race distance — hooves down for
   the drive
@@ -73,7 +73,7 @@ transcribed; audio + frames measured locally, nothing from it committed):
   (1.0-1.08 since v8.37.0 — Tom: at 1.15-1.25 the names went by too fast) and maps call-site pitch onto 1.15-1.9 — Tom wants a high-energy,
   higher-pitched caller (v8.9.0), not a low baritone.
 - **Sync (v8.12.0):** `say()` is priority-aware — pri 1 colour (idle only),
-  pri 2 lead change, pri 3 landmark, pri 4/force (break, Grinch, winner) cuts
+  pri 2 lead change, pri 3 landmark, pri 4/force (break, Flinch, winner) cuts
   in. Pri 2-3 wait in a one-line queue instead of chopping the current line;
   queued lines expire (1.8/2.5s), re-check `opts.valid()`, and `txt` may be a
   function so the text describes the race when it's actually spoken.
@@ -132,7 +132,7 @@ like TV (v8.27.0, Tom: more like TV).
   they don't balloon in close shots. Blimp keeps big 3.75m-tall tags
 - Framing rule (Tom): the tightest leader-tracking shot must still show the
   leader AND the next two. `fitTop3Fov()` widens (never narrows) the FOV of
-  every mode in `FIT_TOP3` until the top 3 (+ landed Grinch) fit in the
+  every mode in `FIT_TOP3` until the top 3 (+ landed Flinch) fit in the
   current aspect
 - Long-lens shots (v8.14.0): `fitFov()` is the shared real-lens fit (aspect-
   aware, 2°-80°). Wire cam + telephoto now SET their FOV from it on
@@ -179,7 +179,7 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   TV position tracker. Replaces the old top-right "LEADER" text (`#leader` is
   hidden by CSS). An order change must hold `TOP3_HOLD` (0.35s) before it shows,
   so nose-to-nose runners don't flicker; finishers lock in by place. The landed
-  Grinch is included (green chip). Shown from 2s after the break through the
+  Flinch is included (green chip). Shown from 2s after the break through the
   winner cam; hidden by `configureRace`, `showResults` and the interviews.
 - **Tag row (v8.30.0) — what shows the top 3 during the race.** Tom found
   every version of tags hanging over the deer distracting (they bounced with
@@ -246,7 +246,7 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
 - **Paddock card** (`#paddock`, `renderPaddock()`): on the first title screen
   and the "Race Again" screen, above the buttons: Race N, BETTING OPEN /
   CLOSED / PRACTICE ROUND pill, pool (+ carried over), then the 9 runners in
-  post order with silk, odds, $ and bettors. No Grinch mention anywhere — the
+  post order with silk, odds, $ and bettors. No Flinch mention anywhere — the
   server never sends one either.
 - Local test rig: run Who Wins with `DB_PATH=<scratch db>
   BETTING_LOCK_MODE=manual` and `app.run(port=5055)` from `callback_listener`,
@@ -266,7 +266,7 @@ gets ONLY the game URL — nothing about Who Wins? may appear on her screen).
   qrcode-generator 1.4.4 from jsdelivr, lazy-loaded) for `<ww>/bet`.
 - **Sweepstake:** `sweepDraw()` deals every reindeer to someone (guests repeat
   when <9), redrawn after each race (🎲 Draw again on the paddock). Points 3-2-1
-  for 1st-3rd (`sweepAward`, guarded by `curRaceId`); a Grinch win or a 🎓
+  for 1st-3rd (`sweepAward`, guarded by `curRaceId`); a Flinch win or a 🎓
   practice race scores nothing. ⚙ Party has 🧹 Clear scores and (v8.34.0) 🗑 New party
   (`partyClearAll`: names, draw, scores); saving the sweepstake with no names is allowed
   (the paddock then shows "Add your guests' names"). Standings on the paddock and results card list EVERY guest, 0 points included (v8.35.0), as a place/name/points table read DOWN the left column then the right (v8.36.0, `twoCols()`; ties share a place). The results board's finishing order uses the same layout ("Race N results"), guests right beside each reindeer;
@@ -286,11 +286,11 @@ casting from her phone. Tom visits her Mon 12/14 to set it up.
   localStorage `rrSetupChecks`, copy-text buttons, QR to the game): text-Sandy
   questions, phone→TV table (AirPlay / Cast / Smart View / Miracast / HDMI
   adapters / laptop), phone setup, TV test, teaching with screenshots, a
-  collapsed "tell her in person" Grinch note, before-you-leave (clear test
+  collapsed "tell her in person" Flinch note, before-you-leave (clear test
   scores!), a text to send on the 26th.
 - `host.html` — the guide Sandy keeps (`rrHostChecks`); linked from the game's
   ⚙ Party dialog ("❓ Race night guide"), so it may be seen on the TV: it must
-  NEVER mention the Grinch or the betting app.
+  NEVER mention Flinch or the betting app.
 - Shared CSS `guide/guide.css`; pictures `guide/img/*.jpg` are crops of
   Playwright shots with fake names. Launchpad's Reindeer Race card has buttons
   for both pages. When a game screen/step changes, update both pages.
@@ -340,7 +340,7 @@ Changing STR/TR requires auditing every camera position and camera.far.
   from primitives (`buildSanta`/`buildReporter`) at race scale (~1.7×) with
   sRGB→linear colours (raw hex reads pastel under the sRGB output).
 - `INTRO_SCRIPT`: 6 segments × 2-7 variants (~1,000 combos), ~85-95s spoken.
-  NO Grinch segment at all since v8.25.0: guests must not hear of him before
+  NO Flinch segment at all since v8.25.0: guests must not hear of him before
   he lands (Tom, Dec 2026: "no mention anywhere before"). Don't add one back.
 - Voices: Adam en-US, Santa = race caller's en-GB male at pitch .55, Hermey
   en-AU at pitch 1.9 — separate accents because Android has one voice per
@@ -377,7 +377,7 @@ Changing STR/TR requires auditing every camera position and camera.far.
   the far turn. Story branch: photo finish (<0.6 L: nose/head/neck) → came
   from ≥4th at the far turn → runaway (≥4 L) → else the runner-up "pushed you".
   Never declares a result the race didn't produce.
-- Grinch wins → Adam interviews the Grinch (US voice pitched to a sneer,
+- Flinch wins → Adam interviews Flinch (US voice pitched to a sneer,
   laugh pose on "heh/mwah"), Santa: "Somebody check his pockets."
 - Test harness pattern: stage results (set `place`, `raceStats`), call
   `startShow('win')`, log `intro.lines` — no need to run a race.
@@ -425,8 +425,35 @@ Tom (12/23/26): "more realistic, less game like". All procedural, no downloads:
   `snowBankMat` / `dirtMat` ground, clouds + forest ridges in SKY_FS, `kickUpdate` dirt/snow,
   winter-coat crowd (~3,300 on PC, ~1,650 on phones).
 - Phones (`HQ` false): no fur, no ground bumps; `fpsGuard` lowers resolution under 33 fps.
-- Measured on Tom's PC: 60 fps at 1920x1080 with FX. No real phone tested yet.
-- Santa, Adam and the Grinch keep their old simple shapes (only the cloth texture is new).
+- Measured on Tom's PC: 60 fps at 1920x1080 with FX. Tom ran v8.42.0 on Sandy's phone: "worked great".
+
+## Characters (v8.44.0, live since v8.45.0)
+Santa, Adam and Flinch rebuilt (Tom, 12/24/26). CHARACTER KIT block: `headGeo` (one sculpted
+mesh from soft bumps), `hairGeo` (hair/beard grown off the head shape), `eyes` (blinking lids),
+`mouthOf` + `talkFace` (moving lips), `garment`/`strip` (coats, lapels), `sleeve`, `bentArm` +
+`poseArm` (two-bone reach; Santa's right hand follows the carrot), `shells` (static fur, PC only).
+- Bones/sizes kept: Adam's shoulder (.29,1.52,0), arm .29+.3, heads at y 1.8 / 1.78; the interview
+  camera and mic IK depend on them.
+- A material with vertexColors on a mesh without a colour attribute renders BLACK: `tint()` needs
+  its own material.
+- **Flinch replaces the Grinch** (Tom named him, 12/24/26). He is an ORIGINAL character: lanky, icy blue,
+  bandit mask, handlebar moustache, patched purple tailcoat, crooked top hat, sack of carrots; floats in on
+  an umbrella and bows instead of laughing. The Grinch is copyrighted: don't bring him back or make Flinch
+  green, furry or Santa-suited. Race rules are unchanged. The old one was live through v8.42.0.
+- The local branch `characters` holds a dropped Grinch model: never push it (main got one squashed commit).
+- Who Wins? says Flinch too since its v1.9.0; keep the two apps' wording matched.
+- Flinch runs (`flinchLimbs`). A 1/2000-size clone at the gate compiles his
+  materials early, so his entrance doesn't stutter (worst frame 19 ms).
+
+## Full picture on a phone (v8.45.0)
+Tom (12/24/26): "make a full featured phone version for me". Same page, no URL: a phone-only
+**✨ Picture: Normal / Full** button left of ⚙ Party (`togglePicture`, saved per phone in
+`rr_picture_v1`, reloads the page; race count restarts, names and scores stay). Full sets `HQ` = everything a PC
+gets (fur, post FX, ground bumps, full crowd). Normal stays the default for every other phone.
+- Too slow: post FX + fur go off first (<40 fps), then resolution drops (<33 fps).
+- Browser killed while in Full: the leftover `rr_full_open` note puts the next start back to Normal, with a message.
+- Upright phones: the interview's Pause/Skip (`.ihBtns`) sit below the banner; they used to cover "LIVE".
+- Tested in Chrome phone emulation and headless WebKit only, on Tom's PC: real-phone speed is unknown.
 
 ## Look / rendering (v8.20.0 — Tom: "overall cheap look on PC browser")
 - ACES filmic tone mapping (`LOOK_EXPOSURE`), gradient sky dome that follows
@@ -435,7 +462,7 @@ Tom (12/23/26): "more realistic, less game like". All procedural, no downloads:
   levels: `LOOK_HEMI`, `LOOK_SUN` — all at the top of the LOOK section.
 - `linearize(root)` converts authored sRGB hex colours to linear once
   (flag `userData.lin`). Applied to the world at the end of init, elves, the
-  Grinch; crowd instance colours convert in place. Santa/Adam already used
+  Flinch; crowd instance colours convert in place. Santa/Adam already used
   linear colours. Canvas textures (signs, tags, banners) use `srgbTex()` +
   `toneMapped:false` so text stays crisp and saturated.
 - Shadows follow the camera (`sunFollow`, called from `render()`): a 2048 map
@@ -514,7 +541,7 @@ main script block with node vm before every delivery.
 - Real-phone listen to the interview voices (Android accents/pitches)
 - Real-phone check of the grandstand's frame rate (~100k extra tris), and of
   v8.20's 2048 following shadow map (phones get no post FX)
-- Sound: hoofbeats, Grinch sting still to do. Crowd noise (v8.7.0) uses
+- Sound: hoofbeats, Flinch sting still to do. Crowd noise (v8.7.0) uses
   real recordings in `audio/` — a synthesized noise crowd (v8.6.0) sounded
   like static and was dropped. Two loops (`bed` ambience, `excited` chatter)
   crossfade with race phase in `crowdUpdate`; one-shots via

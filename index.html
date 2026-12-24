@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.42.0</title>
+<title>Reindeer Dash v8.45.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -87,7 +87,7 @@ canvas{display:block;}
 #partySetup label.ps span{color:#c6d2ec;font-size:.9rem;}
 #partySetup textarea{width:100%;min-height:8.5rem;border-radius:10px;border:none;padding:.6em;font:inherit;font-size:1rem;}
 #partySetup .psRow{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem;justify-content:flex-end;}
-#partySetup .psSmall{color:#c6d2ec;font-size:.85rem;margin:.4rem 0;}
+#partySetup .psSmall,.pdBar+.psSmall{color:#c6d2ec;font-size:.85rem;margin:.4rem 0;}
 /* Tag row (race): steady pills + see-through wedges down to each reindeer */
 #tagRow{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;}
 #tagRowSvg{position:absolute;inset:0;}
@@ -196,7 +196,8 @@ canvas{display:block;}
   .pdTbl.sw tr{display:flex;}
   .pdTbl.sw td.nm{width:40%;}
   .pdTbl.sw td.own{flex:1;}
-}</style>
+}@media (orientation:portrait) and (max-width:560px){.ihBtns{top:84px!important;}}
+</style>
 </head>
 <body>
 <div class="hud" id="camLabel"><span class="rec">●</span> AERIAL</div>
@@ -227,7 +228,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.42.0</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.0</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -284,7 +285,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.42.0';
+const VERSION='v8.45.0';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#a87d52','#8f6440','#c09a6c','#74523a','#ab8a62','#86603f','#cdb48c','#664a36','#8c4128'];   // natural reindeer coats (sRGB); Rudolph a red-brown
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -403,7 +404,7 @@ if(window.speechSynthesis){
 //   pri 2 race event (lead change) — waits in the one-line queue behind the
 //         current line (colour lines are short), dropped if stale when its turn comes
 //   pri 3 landmark (turn for home, a furlong out…) — same queue, outranks pri 2
-//   pri 4 (opts.force) — the break, the Grinch, the winner: cuts in immediately
+//   pri 4 (opts.force) — the break, Flinch, the winner: cuts in immediately
 // Queuing instead of cutting in keeps lines from being chopped mid-word.
 // opts.valid() is re-checked when a queued line finally plays, and txt may be a
 // function so a queued line describes the race as it is when it's spoken.
@@ -561,7 +562,7 @@ function announcerUpdate(){
   if(!F.furlong && frac>=0.90){ F.furlong=true;
     if(say(()=>`A furlong to go, ${leader().name} in front!`,{pri:3,rate:1.3,pitch:1.3})) named(); }
   if(!F.final && frac>=0.95){ F.final=true;
-    // Never call the winner early — the closer (or the Grinch) can still come
+    // Never call the winner early — the closer (or Flinch) can still come
     if(say(()=>{ const o=topN(2), g=gapL(o[0],o[1]); return g<1.5 ? `${o[0].name}! ${o[1].name}! Nothing between them!`
       : `${o[0].name} ${lengthsTxt(g)} clear, ${o[1].name} chasing hard!`; },{pri:3,rate:1.45,pitch:1.38})) named(); }
   // ── the closer's run, called the moment it charges into the places ──
@@ -626,14 +627,14 @@ function announcerUpdate(){
   // ── winner + placings ──
   if(!F.win && finishCounter>0){ F.win=true; crowdRoar('roar',0.8);
     const w=raceWinner();
-    if(w===grinch) say(pick(['THE GRINCH STEALS THE RACE! UNBELIEVABLE!',
-      'The Grinch WINS IT! You hate to see it, folks!']),{force:true,rate:1.28,pitch:1.22});
+    if(w===flinch) say(pick(['FLINCH PINCHES THE RACE! UNBELIEVABLE!',
+      'It is FLINCH at the wire! Somebody check the trophy case!']),{force:true,rate:1.28,pitch:1.22});
     else if(w) say(pick([`${w.name}! ${w.name} WINS IT!`,
       `${w.name} gets there! What! A! Finish!`,
       `At the wire, it's ${w.name}! Oh my goodness!`]),{force:true,rate:1.35,pitch:1.3});
   }
   if(!F.placed && finishCounter>=3){ F.placed=true;
-    const p2=deerObjs.find(d=>d&&d.place===2)||( grinch&&grinch.place===2?grinch:null);
+    const p2=deerObjs.find(d=>d&&d.place===2)||( flinch&&flinch.place===2?flinch:null);
     const p3=deerObjs.find(d=>d&&d.place===3);
     if(p2&&p3) say(`${p2.name} takes second, ${p3.name} holds on for third!`,{pri:3,rate:1.15,pitch:1.1});
   }
@@ -737,11 +738,12 @@ function crowdUpdate(){
 let raceStats={};      // facts the winner's interview talks about (margin, far-turn order…)
 let dramaCloser=null;  // the designated come-from-behind runner this race
 let dramaCloserWins=true; // ~80% of races the charge gets there; sometimes a nose short
-// THE GRINCH: never race 1, never a practice race; from race 2 on a 1-in-4 chance,
-// never twice in a row. ?grinch=1 forces him into every real race (home testing).
-let raceCount=0, grinchRace=false, lastWasGrinch=false, practiceNext=false;
-const FORCE_GRINCH = /[?&]grinch=1(&|$)/.test(location.search);
-let grinch=null;  // built lazily on the first Grinch race
+// FLINCH: never race 1, never a practice race; from race 2 on a 1-in-4 chance,
+// never twice in a row. ?flinch=1 forces him into every real race (home testing).
+let raceCount=0, flinchRace=false, lastWasFlinch=false, practiceNext=false;
+const FORCE_FLINCH = /[?&]flinch=1(&|$)/.test(location.search);
+const FLINCH_COLOR='#3a3f8f';   // his name pill and chip
+let flinch=null;  // built lazily on the first Flinch race
 let activeCam='auto';  // the camera actually rendering this frame (resolves 'auto' picks)
 // INSTANT REPLAY — race state recorded ~30fps from the final turn to the wire
 let replayFrames=[], replayRec=false, replayActive=false, replayT=0, lastRecT=-1;
@@ -861,7 +863,26 @@ function buildSky(){
 // instead of shimmering) drives fur, cloth, soil, grass, snow, clouds, hills.
 //  R = soft blotches, G = finer blotches, B = per-texel strands
 let NOISE=null;
-const HQ=!matchMedia('(pointer:coarse)').matches;   // PC/TV: fur shells + denser detail
+// Phones draw a lighter picture unless their owner picks "Full" (the ✨ Picture
+// button on the title card, saved on that phone). If the browser dies while in
+// Full, the note it left (rr_full_open) puts the next start back to Normal.
+const PHONE=matchMedia('(pointer:coarse)').matches;
+const PICT_KEY='rr_picture_v1', PICT_OPEN='rr_full_open';
+let pictFell=false;
+const FULL=PHONE && (()=>{ try{
+  if(localStorage.getItem(PICT_KEY)!=='full') return false;
+  if(localStorage.getItem(PICT_OPEN)){ localStorage.removeItem(PICT_OPEN); localStorage.removeItem(PICT_KEY); pictFell=true; return false; }
+  const mark=()=>{ try{ document.hidden ? localStorage.removeItem(PICT_OPEN) : localStorage.setItem(PICT_OPEN,'1'); }catch(e){} };
+  mark(); document.addEventListener('visibilitychange',mark);
+  addEventListener('pagehide',()=>{ try{ localStorage.removeItem(PICT_OPEN); }catch(e){} });
+  addEventListener('pageshow',e=>{ if(e.persisted) mark(); });
+  return true; }catch(e){ return false; } })();
+const HQ=!PHONE || FULL;   // PC/TV, or a phone set to Full: fur shells + denser detail
+function togglePicture(){
+  if(raceCount>0 && !confirm('Changing the picture restarts the game, so the race number goes back to 1. Names and scores are kept. Change it now?')) return;
+  try{ FULL ? localStorage.removeItem(PICT_KEY) : localStorage.setItem(PICT_KEY,'full'); }catch(e){ return; }
+  location.reload();
+}
 function noiseMap(){
   if(NOISE) return NOISE;
   const S=256, d=new Uint8Array(S*S*4);
@@ -1223,7 +1244,7 @@ const FX={on:false, aim:null, focus:20, prevVP:new THREE.Matrix4(), vp:new THREE
 function fxWanted(){
   const q=new URLSearchParams(location.search).get('fx');
   if(q==='0') return false; if(q==='1'){ FX.force=true; return true; }
-  return !matchMedia('(pointer:coarse)').matches;
+  return !PHONE || (FULL && renderer.capabilities.isWebGL2);
 }
 const FX_VS=`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`;
 function fxMat(fs, uniforms){
@@ -2209,24 +2230,24 @@ function configureRace(){
     dramaCloser.amp = Math.min(dramaCloser.amp, 0.20); // steady, saving ground
     dramaCloserWins = Math.random() < 0.80;  // 1-in-5: the rally falls a nose short
   }
-  // THE GRINCH — he drops in from above and steals it (rules at raceCount above).
+  // FLINCH — he drops in from above and steals it (rules at raceCount above).
   // A 🎓 practice race doesn't count as a race and never has him.
   curRaceId = Date.now(); lastRacePractice = practiceNext;   // sweepstake scoring
   if(practiceNext){
-    grinchRace = false;
+    flinchRace = false;
   } else {
     raceCount++;
-    grinchRace = FORCE_GRINCH || (raceCount >= 2 && !lastWasGrinch && Math.random() < 0.25);
-    lastWasGrinch = grinchRace;
+    flinchRace = FORCE_FLINCH || (raceCount >= 2 && !lastWasFlinch && Math.random() < 0.25);
+    lastWasFlinch = flinchRace;
   }
-  if(grinch){
-    grinch.group.visible=false; grinch.tag.visible=false;
-    grinch.finished=false; grinch.place=0; grinch.progress=0;
-    grinch.dropping=false; grinch.landed=false; grinch.speed=0; grinch.dropY=0;
+  if(flinch){
+    flinch.group.visible=false; flinch.tag.visible=false;
+    flinch.finished=false; flinch.place=0; flinch.progress=0;
+    flinch.dropping=false; flinch.landed=false; flinch.speed=0; flinch.dropY=0;
   }
   replayFrames=[]; replayRec=false; replayActive=false; replayT=0; lastRecT=-1;
 }
-// ── ?leadsim=N (dev only) ── runs N silent races flat out (no Grinch, no
+// ── ?leadsim=N (dev only) ── runs N silent races flat out (no Flinch, no
 // sound) and reports lead changes held >=1s, closer win rate and how often the
 // leader at the far turn wins, in #simOut + the console. Used to tune surgeF.
 function runLeadSim(n){
@@ -2307,56 +2328,275 @@ function idxOf(d){ return deerObjs.indexOf(d); }
 
 // Track nose, elves, name tags to current deer/bone positions.
 // Called from updateRace AND during the pre-race gate lineup.
-// ── THE GRINCH ── on a Grinch race he drops in from above at the halfway point
+// ── FLINCH ── on a Flinch race he drops in from above at the halfway point
 // of the stretch and steals the race. Built from primitives — green fur, the
 // stolen Santa coat and hat.
-function buildGrinch(){
+// ── CHARACTER KIT (v8.43) ── sculpted, clothed people for the interviews and
+// Flinch. Geometry is generated (no downloads). Materials made by cmat()
+// are already linear (userData.lin), so linearize() skips them.
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+function cmat(hex,kind='cloth',rough){
+  let m;
+  if(kind==='hair'){
+    m=detail(new THREE.MeshStandardMaterial({color:hex,roughness:.72}),'hair','obj',{
+      head:'vec3 strand(float k){ return nz(vec2(atan(vP.x,vP.z)*.22*k,vP.y*.16*k+vP.z*.05)); }',
+      col:'{ vec3 a=strand(1.0),b=strand(2.3); diffuseColor.rgb*=.62+.35*a.b+.28*b.g; }',
+      nrm:'normal=normalize(normal+(strand(1.0)-.5)*.55);',
+      emi:'float rim=pow(1.0-abs(dot(normal,normalize(vViewPosition))),3.0); totalEmissiveRadiance+=diffuseColor.rgb*rim*.18;'});
+  } else if(kind==='gloss') m=new THREE.MeshStandardMaterial({color:hex,roughness:.12});
+  else if(kind==='leather') m=detail(new THREE.MeshStandardMaterial({color:hex,roughness:.38}),'leather','obj',{
+      nrm:'normal=normalize(normal+(tri(2.2)-.5)*.22);', col:'diffuseColor.rgb*=.8+.4*tri(1.6).g; roughK=.8+.5*tri(3.0).g;'});
+  else if(kind==='metal') m=new THREE.MeshStandardMaterial({color:hex,roughness:.3,metalness:.75});
+  else m=clothMat(hex,kind);
+  if(rough!=null) m.roughness=rough;
+  m.color.convertSRGBToLinear(); m.userData.lin=true;
+  return m;
+}
+// Smooth normals across the seam where a lathe or sphere closes on itself
+function weld(geo){
+  geo.computeVertexNormals();
+  const p=geo.attributes.position, n=geo.attributes.normal, map=new Map();
+  const key=i=>Math.round(p.getX(i)*2e4)+','+Math.round(p.getY(i)*2e4)+','+Math.round(p.getZ(i)*2e4);
+  for(let i=0;i<p.count;i++){ const k=key(i), a=map.get(k)||[0,0,0]; a[0]+=n.getX(i); a[1]+=n.getY(i); a[2]+=n.getZ(i); map.set(k,a); }
+  for(let i=0;i<p.count;i++){ const a=map.get(key(i)), l=Math.hypot(a[0],a[1],a[2])||1; n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l); }
+  return geo;
+}
+function warp(geo,fn){
+  const p=geo.attributes.position, v=V3();
+  for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); fn(v,i); p.setXYZ(i,v.x,v.y,v.z); }
+  return weld(geo);
+}
+function put(parent,geo,mat,x=0,y=0,z=0){ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; parent.add(m); return m; }
+const ball=(p,mat,x,y,z,rx,ry=rx,rz=rx,n=20)=>{ const m=put(p,new THREE.SphereGeometry(1,n,Math.ceil(n*.7)),mat,x,y,z); m.scale.set(rx,ry,rz); return m; };
+// Radius along a body profile [[y,r],...], smoothed
+function profile(pts){
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>V3(p[1],p[0],0))).getPoints(80);
+  return y=>{ if(y<=c[0].y) return c[0].x; for(let i=1;i<c.length;i++) if(y<=c[i].y){ const a=c[i-1],b=c[i]; return a.x+(b.x-a.x)*(y-a.y)/((b.y-a.y)||1); } return c[c.length-1].x; };
+}
+// Garment: a turned body with soft cloth folds; seam at the back
+function garment(R,y0,y1,sz,fold=.006,k=1){
+  const pts=[]; for(let i=0;i<=44;i++){ const y=y0+(y1-y0)*i/44; pts.push(new THREE.Vector2(Math.max(.001,R(y)),y)); }
+  return warp(new THREE.LatheGeometry(pts,64,Math.PI),v=>{
+    const a=Math.atan2(v.x,v.z), f=Math.sin(a*7*k+v.y*9)*.5+Math.sin(a*3+v.y*26)*.35+Math.sin(a*11*k-v.y*14)*.3;
+    const front=1-.8*sm(.55,.95,Math.cos(a)), r=1+fold*f*front/Math.max(.05,Math.hypot(v.x,v.z));
+    v.x*=r; v.z*=r*sz; });
+}
+// A strip lying on the front of a garment (shirt, tie, lapel, placket)
+function strip(parent,R,sz,y0,y1,xl,xr,off,mat,dy=0){
+  const nx=8, ny=22, pos=[], idx=[];
+  for(let j=0;j<=ny;j++){ const y=y0+(y1-y0)*j/ny, a=xl(y), b=xr(y), r=R(y);
+    for(let i=0;i<=nx;i++){ const x=a+(b-a)*i/nx, e=off*(.55+.45*Math.sqrt(Math.max(0,Math.sin(Math.PI*i/nx))));
+      pos.push(x,y+dy,sz*Math.sqrt(Math.max(1e-4,r*r-x*x))+e); } }
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const a=j*(nx+1)+i, b=a+nx+1; idx.push(a,a+1,b,b,a+1,b+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
+  mat.side=THREE.DoubleSide; return put(parent,g,mat);
+}
+// One sleeve/leg section hanging down -y from its joint, with creases
+function sleeve(L,r0,r1,mat,crease=.05){
   const g=new THREE.Group();
-  const fur=new THREE.MeshStandardMaterial({color:0x3fa63f,roughness:.85});
-  const coat=new THREE.MeshStandardMaterial({color:0xcc1122,roughness:.6});
-  const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5});
-  // Legs
-  [-0.22,0.22].forEach(x=>{
-    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.9,8),fur);
-    leg.position.set(x,.45,0); g.add(leg);
+  put(g,warp(new THREE.CylinderGeometry(r0,r1,L,24,16,true),v=>{ const a=Math.atan2(v.x,v.z), k=1+crease*(Math.sin(v.y*62+a*2)*.6+Math.sin(v.y*31-a*3)*.4); v.x*=k; v.z*=k; }),mat,0,-L/2,0);
+  ball(g,mat,0,0,0,r0*1.01); ball(g,mat,0,-L,0,r1*1.01);
+  return g;
+}
+// Two-bone arm. poseArm() bends it so the hand reaches T (parent space).
+function bentArm(parent,S,up,fo,r,mat){
+  const a=sleeve(up,r[0],r[1],mat), e=sleeve(fo,r[1],r[2],mat); a.position.copy(S); e.position.y=-up; a.add(e); parent.add(a);
+  return {a,e,S:S.clone(),up,fo};
+}
+function poseArm(A,T,pole){
+  const u=T.clone().sub(A.S), d=Math.min(A.up+A.fo-1e-3,Math.max(.05,u.length())); u.normalize();
+  const c=(A.up*A.up+d*d-A.fo*A.fo)/(2*A.up*d), s=Math.sqrt(Math.max(0,1-c*c));
+  const w=pole.clone().sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
+  const E=u.clone().multiplyScalar(A.up*c).add(w.multiplyScalar(A.up*s)), D=V3(0,-1,0);
+  A.a.quaternion.setFromUnitVectors(D,E.clone().normalize());
+  A.e.quaternion.setFromUnitVectors(D,u.multiplyScalar(d).sub(E).normalize().applyQuaternion(A.a.quaternion.clone().invert()));
+}
+// A closed hand round something held along y; s=1 right, -1 left
+function fist(parent,y,r,mat,s){
+  const h=new THREE.Group(); h.position.y=y; parent.add(h);
+  ball(h,mat,0,.02,-r*.55,r*1.0,r*1.25,r*.8);
+  for(let i=0;i<4;i++){ const f=put(h,new THREE.TorusGeometry(r*.88,r*.31,8,16,Math.PI*1.35),mat,0,.03-i*r*.52,0); f.rotation.set(Math.PI/2,0,s>0?-.6:Math.PI-.2); }
+  const t=ball(h,mat,-s*r*.45,.05,r*.75,r*.32,r*.75,r*.36); t.rotation.z=s*.7;
+  return h;
+}
+// Sculpted head: one smooth mesh pushed around by soft bumps
+//   [x,y,z, sx,sy,sz, dx,dy,dz]  (x!=0 is mirrored)
+function headGeo(R,bumps,jaw,n=88){
+  return warp(new THREE.SphereGeometry(1,n,Math.round(n*.75),-Math.PI/2),v=>{
+    v.set(v.x*R[0],v.y*R[1],v.z*R[2]);
+    const j=sm(-.1*R[1],-1.0*R[1],v.y); v.x*=1-jaw*j; 
+    const o=v.clone();
+    bumps.forEach(b=>(b[0]?[1,-1]:[1]).forEach(s=>{
+      const x=(o.x-b[0]*s)/b[3], y=(o.y-b[1])/b[4], z=(o.z-b[2])/b[5], q=x*x+y*y+z*z; if(q>9) return;
+      const w=Math.exp(-q); v.x+=b[6]*s*w; v.y+=b[7]*w; v.z+=b[8]*w; }));
   });
-  // Body — pear-shaped, in the stolen Santa coat
-  const body=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),coat);
-  body.scale.set(1,1.25,.8); body.position.y=1.35; g.add(body);
-  const trim=new THREE.Mesh(new THREE.CylinderGeometry(.42,.46,.14,12),white);
-  trim.position.y=0.92; g.add(trim);
-  // Arms (kept for the victory laugh)
-  const arms=[];
+}
+// Rosy cheeks, nose and so on: [x,y,z,radius,strength]
+function tint(geo,mat,spots,rgb=[1,.62,.55]){
+  const p=geo.attributes.position, c=new Float32Array(p.count*3).fill(1);
+  for(let i=0;i<p.count;i++) spots.forEach(s=>(s[0]?[1,-1]:[1]).forEach(k=>{
+    const w=s[4]*Math.exp(-((p.getX(i)-s[0]*k)**2+(p.getY(i)-s[1])**2+(p.getZ(i)-s[2])**2)/(s[3]*s[3]));
+    for(let j=0;j<3;j++) c[i*3+j]*=1-w*(1-rgb[j]); }));
+  geo.setAttribute('color',new THREE.BufferAttribute(c,3)); mat.vertexColors=true; return geo;
+}
+// Hair/beard: the head's own shape grown outward where fn(v) says so (0 = none)
+function hairGeo(geo,fn){
+  const g=geo.clone(), on=[]; g.deleteAttribute('color');
+  warp(g,(v,i)=>{ const h=fn(v.clone()); on[i]=h.g>0; v.multiplyScalar(h.g>0?1+h.g:.93); if(h.d) v.add(h.d); });
+  const ix=g.index.array, keep=[];                    // bare skin gets no triangles at all
+  for(let i=0;i<ix.length;i+=3) if(on[ix[i]]||on[ix[i+1]]||on[ix[i+2]]) keep.push(ix[i],ix[i+1],ix[i+2]);
+  g.setIndex(keep); return g;
+}
+// Eyes with lids that blink; returns the lids
+function eyes(head,x,y,z,r,iris,skin,lid=.5){
+  const w=cmat(0xf1ece4,'gloss'), ir=cmat(iris,'gloss'), bl=cmat(0x050505,'gloss'), lids=[];
   [-1,1].forEach(s=>{
-    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.08,.09,.8,8),fur);
-    arm.position.set(s*.55,1.5,0); arm.rotation.z=s*0.6; arm.userData.s=s; g.add(arm);
-  arms.push(arm);
+    const e=new THREE.Group(); e.position.set(s*x,y,z); e.rotation.y=s*.1; head.add(e);
+    ball(e,w,0,0,0,r); ball(e,ir,0,0,r*.56,r*.6,r*.6,r*.49); ball(e,bl,0,0,r*.9,r*.33,r*.33,r*.18,12);
+    const cap=new THREE.SphereGeometry(r*1.13,20,10,0,Math.PI*2,0,Math.PI/2);
+    const up=put(e,cap,skin), lo=put(e,cap,skin); up.rotation.x=lid; lo.rotation.x=Math.PI+.5; up.userData.open=lid; lids.push(up);
   });
-  // Head — green, slightly pointed
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),fur);
-  head.scale.set(1,1.15,.95); head.position.y=2.15; g.add(head);
-  // Sly grin — dark curved box
-  const grin=new THREE.Mesh(new THREE.BoxGeometry(.3,.05,.05),
-    new THREE.MeshStandardMaterial({color:0x113311}));
-  grin.position.set(0,2.05,.28); g.add(grin);
-  // Santa hat: red cone flopped over + white pompom + brim
-  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.1,12),white);
-  brim.position.y=2.42; g.add(brim);
-  const cone=new THREE.Mesh(new THREE.ConeGeometry(.3,.75,10),coat);
-  cone.position.set(.1,2.75,0); cone.rotation.z=-.5; g.add(cone);
-  const pom=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),white);
-  pom.position.set(.38,2.95,0); g.add(pom);
-  g.scale.setScalar(1.35);
-  g.visible=false;
-  linearize(g);
-  scene.add(g);
-  // Name tag — same canvas-sprite style as the deer
-  const tag=makeTag('The Grinch', '#2f9e44', '#fff'); tag.visible=false;
-  return {group:g, tag, arms, name:'The Grinch', progress:0, speed:0, finished:false,
+  return lids;
+}
+// Lips + a dark mouth that opens; mouth.scale.y drives it (talkFace)
+function mouthOf(head,y,z,w,lip,curve=.012){
+  const g=new THREE.Group(); g.position.set(0,y,z); head.add(g);
+  const inside=ball(g,cmat(0x2a0c0a,'cloth',.6),0,0,-.004,w*.8,.016,.012);
+  const teeth=ball(g,cmat(0xe9e2d4,'gloss'),0,.006,-.001,w*.55,.005,.009);
+  const lipT=(dy,r)=>put(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-w,curve,-w*.42),V3(-w*.5,dy*.4+curve*.2,-w*.08),V3(0,dy*.3,.003),V3(w*.5,dy*.4+curve*.2,-w*.08),V3(w,curve,-w*.42)]),24,r,8),lip);
+  const up=lipT(.005,.0055), lo=lipT(-.006,.0066);
+  return {g,inside,teeth,lo,up};
+}
+function talkFace(ud,talking,t){
+  const o=talking ? Math.max(0,.45+.55*Math.sin(t*17)*Math.sin(t*6.3+1)) : 0;
+  if(ud.mouth){ const m=ud.mouth; m.open=(m.open||0)+(o-(m.open||0))*.45;
+    m.inside.visible=m.open>.05; m.inside.scale.y=.002+.017*m.open; m.inside.position.y=-.012*m.open; m.lo.position.y=-.024*m.open; m.teeth.visible=m.open>.25; }
+  if(ud.lids){ const c=(performance.now()/1000+(ud.seed||0))%3.7, b=c<.16?Math.sin(c/.16*Math.PI):0;
+    ud.lids.forEach(l=>{ l.rotation.x=l.userData.open+(.55-l.userData.open)*b; }); }
+}
+// Short fur on any mesh (PC/TV only): the same shape a few times, each a bit
+// further out and thinner. All shells of one colour share their materials.
+const shellMats={};
+function shells(mesh,len,hex,{n=8,f=.65,droop=.6}={}){
+  if(!HQ) return mesh;
+  const key=[len,hex,n,f,droop].join('_');
+  const mats=shellMats[key]||(shellMats[key]=Array.from({length:n},(_,l)=>{
+    const m=new THREE.MeshStandardMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:.95}); m.userData.lin=true;
+    return detail(m,'shell','obj',{uniforms:{uL:{value:(l+1)/n},uLen:{value:len},uF:{value:f},uDr:{value:droop}},
+      vhead:'uniform float uL,uLen,uDr;', vert:'transformed+=normal*uLen*uL+vec3(0.0,-uDr,0.0)*uLen*uL*uL;',
+      head:'uniform float uL,uF;',
+      col:`{ vec3 a=abs(vN); vec2 q=a.x>a.y&&a.x>a.z?vP.zy:a.y>a.z?vP.xz:vP.xy; vec3 st=nz(q*uF);
+        if(st.b*.75+st.g*.25<mix(.2,.82,uL)) discard; diffuseColor.rgb*=(.5+.62*uL)*(.8+.4*nz(q*uF*.12).r); }`});
+  }));
+  mats.forEach(m=>{ const s=new THREE.Mesh(mesh.geometry,m); s.receiveShadow=true; mesh.add(s); });
+  return mesh;
+}
+// Felt hat that flops over: base radius r, height h, falling toward (dx,dz)
+function flopHat(r,h,dx,dz){
+  return warp(new THREE.CylinderGeometry(r*.09,r,h,40,26,true),v=>{ const t=(v.y+h/2)/h, a=Math.atan2(v.x,v.z), k=1+.05*Math.sin(t*19+a)*sm(.05,.3,t)+.03*Math.sin(a*5+t*8)*t;
+    v.x=v.x*k+dx*t*t; v.z=v.z*k+dz*t*t; v.y-=t*t*t*h*.38; });
+}
+const roll=(p,mat,y,r,t,sz=1,tilt=0)=>{ const m=put(p,new THREE.TorusGeometry(r,t,14,48),mat,0,y,0); m.rotation.x=Math.PI/2+tilt; m.scale.y=sz; return m; };
+// A tube that swells and tapers along its length (moustache, nose, boot toes)
+function taper(parent,pts,r,mat,fn,seg=40){
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>V3(...p))), g=new THREE.TubeGeometry(c,seg,r,14), p=g.attributes.position, v=V3();
+  for(let i=0;i<=seg;i++){ const o=c.getPointAt(i/seg), k=Math.max(.02,fn(i/seg)); for(let j=0;j<=14;j++){ const n=i*15+j; v.fromBufferAttribute(p,n).sub(o).multiplyScalar(k).add(o); p.setXYZ(n,v.x,v.y,v.z); } }
+  return put(parent,weld(g),mat);
+}
+// FLINCH: our own character. A lanky, icy-blue snow bandit in a patched purple
+// tailcoat and crooked top hat, with a sack of pinched carrots and an umbrella
+// he floats in on.
+function buildFlinch(){
+  const g=new THREE.Group();
+  const ICE=0x86b9d6, skin=cmat(ICE,'skin'), coat=cmat(0x4b2a6b), dark=cmat(0x33194d), vest=cmat(0xc08a2c), frost=cmat(0xe9f3f8,'hair'),
+        boot=cmat(0x231a2b,'leather'), teal=cmat(0x1f7f86), glove=cmat(0xd8d2c4,'trim'), brass=cmat(0xc79a3a,'metal'), burlap=cmat(0x8a6a42,'trim'),
+        patchA=cmat(0xb5532e,'trim'), patchB=cmat(0x3f7d6c,'trim'), carrotM=cmat(0xd9701f,'cloth',.6), leaf=cmat(0x3c8a3f,'cloth',.6);
+  const cv=document.createElement('canvas'); cv.width=128; cv.height=8; const cx=cv.getContext('2d');
+  for(let i=0;i<16;i++){ cx.fillStyle=i%2?'#d9d4c8':'#3c3550'; cx.fillRect(i*8,0,8,8); }
+  const stripe=cmat(0xffffff); stripe.map=srgbTex(new THREE.CanvasTexture(cv));
+  // Long striped legs (hip pivots, so he can run) and curly-toed boots
+  const legs=[-1,1].map(s=>{
+    const L=new THREE.Group(); L.position.set(s*.1,.98,0); L.userData.s=s; g.add(L);
+    L.add(sleeve(.42,.085,.066,stripe,.03)); const sh=sleeve(.36,.066,.052,stripe,.04); sh.position.y=-.42; L.add(sh);
+    put(L,new THREE.CylinderGeometry(.075,.062,.2,20),boot,0,-.82,0); roll(L,boot,-.725,.07,.016);
+    taper(L,[[0,-.93,-.08],[0,-.925,.08],[s*.01,-.93,.24],[s*.015,-.88,.35],[s*.015,-.8,.35],[s*.015,-.79,.29]],.066,boot,t=>t<.5?.75+.35*Math.sin(t*Math.PI):1.1-1.75*(t-.5));
+    ball(L,brass,s*.015,-.79,.285,.022); return L; });
+  // Tailcoat: nipped waist, two long tails, mustard waistcoat, patches
+  const R=profile([[.92,.2],[1.05,.178],[1.2,.172],[1.38,.2],[1.54,.225],[1.66,.2],[1.75,.115],[1.82,.065]]), sz=.74;
+  put(g,garment(R,.92,1.82,sz,.005),coat).material.side=THREE.DoubleSide;
+  [-1,1].forEach(s=>{ const t=put(g,warp(new THREE.BoxGeometry(.17,.72,.022,6,18,1),v=>{ const k=.5-v.y/.72; v.x=v.x*(1-.55*k*k)+s*.03*k; v.z-=.13*k*k+.02*Math.sin(v.x*30+k*5)*k; }),coat,s*.092,.68,-.135); t.rotation.y=s*.12; });
+  const vw=y=>.02+.085*sm(.96,1.62,y);
+  strip(g,R,sz,.95,1.68,y=>-vw(y),vw,.008,vest); [1.05,1.17,1.29,1.41].forEach(y=>ball(g,brass,0,y,sz*R(y)+.014,.014,.014,.008));
+  [-1,1].forEach(s=>{ const w=y=>vw(y)+.075*sm(1.08,1.5,y)*(1-.5*sm(1.56,1.68,y));
+    strip(g,R,sz,1.06,1.69,y=>Math.min(s*vw(y),s*w(y)),y=>Math.max(s*vw(y),s*w(y)),.016,dark); });
+  strip(g,R,sz,1.0,1.1,()=>.085,()=>.155,.012,patchA); strip(g,R,sz,1.16,1.24,()=>-.15,()=>-.09,.012,patchB);
+  // Big floppy bow tie and a tall collar
+  put(g,new THREE.CylinderGeometry(.052,.06,.2,22),skin,0,1.86,0);
+  put(g,new THREE.CylinderGeometry(.092,.07,.1,28,1,true,.5,Math.PI*2-1),dark,0,1.83,-.004).material.side=THREE.DoubleSide;
+  [-1,1].forEach(s=>{ const b=put(g,warp(new THREE.SphereGeometry(1,22,16),v=>{ const t=v.x*s*.5+.5; v.set(s*t*.13,v.y*(.018+.045*t),v.z*.022); }),teal,0,1.775,.125); b.rotation.z=-s*.12; });
+  ball(g,teal,0,1.775,.135,.024);
+  // Lanky arms from the shoulder: ragged cuffs, pale gloves, long fingers
+  const arms=[-1,1].map(s=>{
+    const A=new THREE.Group(); A.position.set(s*.215,1.62,0); A.rotation.z=s*.3; A.userData.s=s; g.add(A);
+    ball(A,coat,0,.005,0,.088,.08,.084);
+    A.add(sleeve(.36,.074,.06,coat,.05)); const f=sleeve(.32,.06,.05,coat,.05); f.position.y=-.36; A.add(f);
+    put(A,new THREE.CylinderGeometry(.062,.07,.07,22,1,true),dark,0,-.69,0).material.side=THREE.DoubleSide;
+    if(s>0){ const el=put(A,new THREE.SphereGeometry(1,16,12),patchB,0,-.36,-.04); el.scale.set(.045,.055,.03); }
+    ball(A,glove,0,-.77,0,.045,.062,.03);
+    for(let i=0;i<4;i++){ const x=(i-1.5)*.023; A.add(limb([x,-.8,0],[x*1.4,-.89,.02],.0135,.012,glove)); A.add(limb([x*1.4,-.89,.02],[x*1.5,-.96,.055],.012,.008,glove)); }
+    A.add(limb([-s*.035,-.75,.01],[-s*.075,-.82,.045],.015,.011,glove)); return A; });
+  // Sack of carrots slung on his back
+  const sack=put(g,warp(new THREE.SphereGeometry(1,40,30),v=>{ const n=.05*Math.sin(v.x*6+v.y*4)+.04*Math.sin(v.z*8-v.y*6), t=sm(.35,1,v.y); v.multiplyScalar(1+n); v.set(v.x*.25*(1-.62*t),v.y*.3,v.z*.2*(1-.55*t)); }),burlap,-.12,1.4,-.33); sack.rotation.z=.2;
+  g.add(limb([-.2,1.67,-.24],[-.17,1.71,.06],.018,.018,dark)); g.add(limb([-.17,1.71,.06],[.15,1.12,.17],.017,.017,dark));
+  for(let i=0;i<4;i++){ const c=new THREE.Group(); c.position.set(-.27+i*.055,1.7+.03*(i%2),-.35+.035*(i%3)); c.rotation.set(-.25+.2*i,i,.5-.28*i); g.add(c);
+    const k=put(c,new THREE.ConeGeometry(.035,.24,14),carrotM); k.rotation.x=Math.PI; for(let j=0;j<4;j++){ const l=put(c,new THREE.ConeGeometry(.009,.13,5),leaf,.012*Math.cos(j*1.6),.17,.012*Math.sin(j*1.6)); l.rotation.set(.3*Math.sin(j*1.6),0,-.3*Math.cos(j*1.6)); } }
+  // Long narrow face: high cheekbones, pointed chin, bandit mask
+  const head=new THREE.Group(); head.position.y=2.1; g.add(head);
+  const hG=headGeo([.135,.215,.155],[
+    [.052,.04,.14,.028,.022,.05,0,0,-.014],[.05,.082,.135,.036,.014,.05,0,0,.012],[.085,-.015,.1,.03,.022,.05,.012,0,.014],
+    [.08,-.085,.08,.035,.035,.06,-.014,0,-.012],[0,-.19,.09,.034,.035,.07,0,-.035,.045],[0,-.09,.14,.04,.03,.05,0,0,.008]],.38);
+  const face=cmat(ICE,'skin'); put(head,tint(hG,face,[[.085,-.02,.12,.04,.5]],[.86,.72,1]),face);
+  put(head,hairGeo(hG,v=>{ const m=sm(-.008,.004,v.y)*sm(.092,.08,v.y)*sm(-.02,.02,v.z); return {g:m>.04?.012+.02*m:0}; }),cmat(0x2a1840));
+  const lids=eyes(head,.05,.04,.128,.023,0x7a3fb0,skin,-.12);
+  // Nose: long, thin and turned up at a frost-nipped tip
+  taper(head,[[0,.03,.13],[0,-.005,.21],[0,-.02,.29],[0,-.005,.345]],.03,skin,t=>.95-.62*t+.12*Math.sin(t*9)); ball(head,cmat(0xc58fc0,'skin'),0,-.003,.347,.0145);
+  const mouth=mouthOf(head,-.118,.158,.034,cmat(0x6b7fb0,'skin'),.012);
+  [-1,1].forEach(s=>{
+    // Frosted handlebar moustache with a proper curl
+    taper(head,[[s*.004,-.062,.17],[s*.05,-.078,.17],[s*.115,-.085,.13],[s*.175,-.05,.1],[s*.185,.0,.1],[s*.15,.015,.105],[s*.14,-.01,.105]],.021,frost,t=>.55+.75*Math.sin(Math.min(1,t*2.3)*Math.PI*.5)-1.12*t);
+    // Icicle eyebrows
+    const ice=cmat(0xd4ecf7,'gloss'); taper(head,[[s*.016,.098,.16],[s*.05,.118,.155],[s*.105,.125,.115]],.011,ice,t=>1.1-.5*t);
+    for(let i=0;i<4;i++){ const c=put(head,new THREE.ConeGeometry(.0075,.05-.006*i,8),ice,s*(.03+.024*i),.093+.006*i,.166-.011*i); c.rotation.x=Math.PI; }
+    const ear=put(head,warp(new THREE.SphereGeometry(1,18,12),v=>{ v.set(v.x*.012,v.y*.04,v.z*.024); }),skin,s*.132,.0,-.01); ear.rotation.y=-s*.4;
+    // Spiky frozen hair under the hat
+    for(let i=0;i<6;i++){ const a=.95+i*.36; taper(head,[[s*Math.sin(a)*.125,.09,Math.cos(a)*.14],[s*Math.sin(a)*.16,.03,Math.cos(a)*.17],[s*Math.sin(a)*.2,-.02-.02*(i%2),Math.cos(a)*.205]],.026,frost,t=>1-.95*t,12); }
+  });
+  // Crooked top hat with a teal band and a patch
+  const hat=new THREE.Group(); hat.position.set(.012,.135,-.012); hat.rotation.set(-.08,0,-.16); head.add(hat);
+  put(hat,warp(new THREE.CylinderGeometry(.25,.25,.018,48,1),v=>{ v.y+=.4*v.x*v.x; }),dark);
+  const bend=v=>{ const t=(v.y+.24)/.48; v.x+=.1*Math.sin(t*3.6); v.y+=.03*Math.sin(v.x*12)*t; };
+  put(hat,warp(new THREE.CylinderGeometry(.178,.143,.48,44,20),bend),coat,0,.245,0);
+  put(hat,warp(new THREE.CylinderGeometry(.153,.15,.07,44,4,true),v=>{ v.x+=.1*Math.sin((v.y+.05)/.48*3.6); }),teal,0,.05,0).material.side=THREE.DoubleSide;
+  const hp=put(hat,new THREE.BoxGeometry(.08,.08,.012),patchA,.03,.27,.163); hp.rotation.set(.07,.2,.2);
+  // Patched umbrella, open while he floats down
+  const brolly=new THREE.Group(); brolly.position.set(.5,2.35,.03); g.add(brolly);
+  put(brolly,new THREE.CylinderGeometry(.014,.014,1.35,12),cmat(0x5a3a20,'leather'),0,.35,0);
+  [teal,vest,teal,coat,teal,vest,patchA,coat].forEach((m,i)=>{ const c=put(brolly,new THREE.SphereGeometry(.8,8,12,i*Math.PI/4,Math.PI/4,0,1.15),m,0,.42,0); c.scale.y=.75; m.side=THREE.DoubleSide; });
+  ball(brolly,brass,0,1.05,0,.025); brolly.visible=false;
+  g.userData={legs, lids, head, mouth, brolly, seed:.9};
+  g.scale.setScalar(1.35); g.visible=false; linearize(g); scene.add(g);
+  // Compile his materials now, while nobody can see him: a speck near the
+  // action for a moment, so his entrance doesn't stutter
+  const warm=g.clone(); warm.visible=true; warm.scale.setScalar(.0005); scene.add(warm);
+  const f=trackPos(P_GATE,0); warm.position.set(f.x,1.5,f.z); warm.traverse(o=>{ o.frustumCulled=false; o.visible=true; });
+  setTimeout(()=>scene.remove(warm),4000);
+  const tag=makeTag('Flinch', FLINCH_COLOR, '#fff'); tag.visible=false;
+  return {group:g, tag, arms, legs, brolly, name:'Flinch', progress:0, speed:0, finished:false,
           place:0, dropping:false, landed:false, dropY:0, curLane:0, stretchLane:null};
 }
 
-// ── GRINCH SPARKLE TRAIL ── gold particle pool, additive glow
+// ── FLINCH SPARKLE TRAIL ── gold particle pool, additive glow
 const SPARK_N=160;
 let sparkPts=null;
 const sparks=[];
@@ -2416,77 +2656,85 @@ function updateSparkles(dt){
   }
   sparkPts.geometry.attributes.position.needsUpdate=true;
 }
-// ── GRINCH VICTORY LAUGH ── head back, arms up, whole body rocking
-function grinchLaughPose(t){
-  if(!grinch||!grinch.arms) return;
-  const rock=Math.sin(t*10)*0.14;
-  grinch.group.rotation.z=rock;
-  grinch.group.rotation.x=-0.18+Math.sin(t*10+1.3)*0.05;  // head thrown back
-  grinch.arms.forEach(a=>{ a.rotation.z=a.userData.s*(2.35+Math.sin(t*10)*0.18); });
+// ── FLINCH VICTORY LAUGH ── head back, arms up, whole body rocking
+function flinchLaughPose(t){
+  if(!flinch||!flinch.arms) return;
+  const b=Math.sin(t*3.2)*.5+.5;                       // a slow, showy bow
+  flinch.group.rotation.x=.04+.3*b;
+  const [r,l]=flinch.arms;                             // one hand to his chest, the other swept wide
+  r.rotation.set(-.95,0,.55); l.rotation.set(-.15,0,1.25+.5*b);
 }
-function grinchLaughReset(){
-  if(!grinch||!grinch.arms) return;
-  grinch.group.rotation.z=0; grinch.group.rotation.x=0;
-  grinch.arms.forEach(a=>{ a.rotation.z=a.userData.s*0.6; });
+function flinchLaughReset(){
+  if(!flinch||!flinch.arms) return;
+  flinch.group.rotation.z=0; flinch.group.rotation.x=0;
+  flinch.arms.forEach(a=>{ a.rotation.set(0,0,a.userData.s*.3); });
 }
-function updateGrinch(dt){
-  if(!grinchRace || !racing) return;
-  if(!grinch) grinch=buildGrinch();
-  if(grinch.finished && grinch.speed<=0.1) return;
+// Long running strides; on the way down he hangs from the umbrella
+function flinchLimbs(t,run,falling){
+  flinch.brolly.visible=falling;
+  flinch.legs.forEach(l=>{ l.rotation.x=falling ? .25*Math.sin(t*5+l.userData.s) : Math.sin(t*11)*l.userData.s*.85*run; });
+  if(falling){ flinch.arms[1].rotation.set(0,0,2.75); flinch.arms[0].rotation.set(0,0,-.7+.2*Math.sin(t*6)); flinch.group.rotation.z=.1*Math.sin(t*4); }
+  else if(run>.65) flinch.arms.forEach(a=>{ a.rotation.set(-Math.sin(t*11)*a.userData.s*.9,0,a.userData.s*.22); });
+}
+function updateFlinch(dt){
+  if(!flinchRace || !racing) return;
+  if(!flinch) flinch=buildFlinch();
+  if(flinch.finished && flinch.speed<=0.1) return;
   const ld=leader();
   if(!ld) return;
   const lf=(ld.progress-P_GATE)/1.25;
   // DROP-IN: halfway down the final stretch
-  if(!grinch.dropping && !grinch.landed && lf>=0.90){
-    grinch.progress = ld.progress + 3/CIRC;   // materialises just ahead of the leader
-    grinch.dropping=true; grinch.dropY=42;
-    grinch.group.visible=true; grinch.tag.visible=true;
-    say('Wait… the GRINCH has dropped in from the sky!',{force:true,rate:1.25,pitch:1.3});
+  if(!flinch.dropping && !flinch.landed && lf>=0.90){
+    flinch.progress = ld.progress + 3/CIRC;   // materialises just ahead of the leader
+    flinch.dropping=true; flinch.dropY=13;
+    flinch.group.visible=true; flinch.tag.visible=true;
+    say('Wait… who is THAT? It is FLINCH, floating in on an umbrella!',{force:true,rate:1.25,pitch:1.3});
   }
-  if(grinch.dropping){
-    grinch.dropY -= dt*34;                    // ~1.2s fall
-    grinch.progress += ld.speed*dt/CIRC;      // drifts forward with the field
-    if(grinch.dropY<=0){ grinch.dropY=0; grinch.dropping=false; grinch.landed=true; grinch.speed=ld.speed;
-      say("He's on the track! The GRINCH is RUNNING, and he is NOT here to spread cheer!",{force:true,rate:1.3,pitch:1.28}); }
-  } else if(grinch.landed && !grinch.finished){
-    // Gap-aware steal — same maths as the closer, with Grinch-sized margins
+  if(flinch.dropping){
+    flinch.dropY -= dt*(4+flinch.dropY*.55);  // floats down on the umbrella, ~1.9s
+    flinch.progress += ld.speed*dt/CIRC;      // drifts forward with the field
+    if(flinch.dropY<=0){ flinch.dropY=0; flinch.dropping=false; flinch.landed=true; flinch.speed=ld.speed;
+      say("He's down, he's RUNNING, and FLINCH was never even entered!",{force:true,rate:1.3,pitch:1.28}); }
+  } else if(flinch.landed && !flinch.finished){
+    // Gap-aware steal — same maths as the closer, with Flinch-sized margins
     let rival=null;
     deerObjs.forEach(o=>{ if(o && !o.finished){ if(!rival||o.progress>rival.progress) rival=o; }});
     if(rival){
-      const gap=(rival.progress-grinch.progress)*CIRC;
-      const remain=Math.max(4,(P_FINISH-grinch.progress)*CIRC);
+      const gap=(rival.progress-flinch.progress)*CIRC;
+      const remain=Math.max(4,(P_FINISH-flinch.progress)*CIRC);
       if(gap>0){
-        const need=(rival.speed + gap/(remain*0.80/Math.max(4,grinch.speed)));
-        grinch.speed=Math.min(grinch.speed*2.2, Math.max(grinch.speed, need*1.10));
+        const need=(rival.speed + gap/(remain*0.80/Math.max(4,flinch.speed)));
+        flinch.speed=Math.min(flinch.speed*2.2, Math.max(flinch.speed, need*1.10));
       } else {
-        grinch.speed=Math.max(grinch.speed, rival.speed*1.08);
+        flinch.speed=Math.max(flinch.speed, rival.speed*1.08);
       }
     }
-    grinch.progress += grinch.speed*dt/CIRC;
-    if(grinch.progress>=P_FINISH && !grinch.finished){
-      grinch.finished=true; grinch.place=++finishCounter;
-      if(grinch.place===1) recordWinner(grinch);
-      photoQueue.push(grinch);
+    flinch.progress += flinch.speed*dt/CIRC;
+    if(flinch.progress>=P_FINISH && !flinch.finished){
+      flinch.finished=true; flinch.place=++finishCounter;
+      if(flinch.place===1) recordWinner(flinch);
+      photoQueue.push(flinch);
     }
-  } else if(grinch.finished){
-    grinch.speed=Math.max(0, grinch.speed - dt*8);
-    if(grinch.speed>0.1) grinch.progress += grinch.speed*dt/CIRC;
+  } else if(flinch.finished){
+    flinch.speed=Math.max(0, flinch.speed - dt*8);
+    if(flinch.speed>0.1) flinch.progress += flinch.speed*dt/CIRC;
   }
   // Place on the track
-  if(grinch.group.visible){
-    const gp=trackPos(grinch.progress, 0);
-    const bob=grinch.landed ? Math.abs(Math.sin(raceTime*11))*0.25 : 0;
-    grinch.group.position.set(gp.x, grinch.dropY + bob, gp.z);
-    grinch.group.rotation.y=gp.ry;
+  if(flinch.group.visible){
+    const gp=trackPos(flinch.progress, 0);
+    const bob=flinch.landed ? Math.abs(Math.sin(raceTime*11))*0.25 : 0;
+    flinch.group.position.set(gp.x, flinch.dropY + bob, gp.z);
+    flinch.group.rotation.y=gp.ry;
     // Big sparkle trail while he's on the move
-    if(grinch.speed>0.5 || grinch.dropping)
-      emitSparkles(gp.x, grinch.dropY, gp.z, grinch.dropping?5:3);
+    if(flinch.speed>0.5 || flinch.dropping)
+      emitSparkles(gp.x, flinch.dropY, gp.z, flinch.dropping?5:3);
     // Victory laugh — from just before the wire until he pulls up
-    const toLine=(P_FINISH-grinch.progress)*CIRC;
-    if(toLine<20) grinchLaughPose(raceTime); else grinchLaughReset();
-    grinch.tag.position.set(gp.x, grinch.dropY + 4.0, gp.z);
-    { const on=tagsByRank()&&top3.shown.includes(grinch);
-      setTagKind(grinch.tag, on ? 'hidden' : 'full'); sizeTag(grinch.tag); }
+    const toLine=(P_FINISH-flinch.progress)*CIRC;
+    if(flinch.finished && flinch.speed<4) flinchLaughPose(raceTime); else flinchLaughReset();
+    flinchLimbs(raceTime, flinch.landed ? Math.min(1,flinch.speed/6) : 0, flinch.dropping);
+    flinch.tag.position.set(gp.x, flinch.dropY + (flinch.dropping ? 5.6 : 4.0), gp.z);   // above the umbrella
+    { const on=tagsByRank()&&top3.shown.includes(flinch);
+      setTagKind(flinch.tag, on ? 'hidden' : 'full'); sizeTag(flinch.tag); }
   }
 }
 
@@ -2617,7 +2865,9 @@ function whoLine(name){ const t=whoList(name,3); return t ? `<span class="t3who"
 function renderPaddock(){
   const el=document.getElementById('paddock'); if(!el) return;
   const m=partyMode();
-  const bar=`<div class="pdBar"><button class="pdBtn" onclick="openPartySetup()">⚙ Party</button></div>`;
+  const pict=PHONE ? `<button class="pdBtn" style="margin-right:auto" onclick="togglePicture()">✨ Picture: ${FULL?'Full':'Normal'}</button>` : '';
+  const bar=`<div class="pdBar">${pict}<button class="pdBtn" onclick="openPartySetup()">⚙ Party</button></div>`+
+    (pictFell?'<div class="psSmall" style="color:#f4c95d">The full picture was too much for this phone last time, so it is back to Normal.</div>':'');
   if(m===''){ el.innerHTML=partyChooserHTML(); return; }
   if(m==='sweep'){ el.innerHTML=bar+sweepHTML(); return; }
   if(m==='race' || !wwCard){ el.innerHTML=bar; return; }
@@ -2659,7 +2909,7 @@ setInterval(()=>{
 // ── PARTY SETUP (Dec 2026) ── how THIS device plays tonight, saved on it:
 //   'sweep' Family Sweepstake: guests' names are drawn to the reindeer before
 //           each race, show under the runners like bettors do, and score 3-2-1
-//           (a Grinch race scores nothing); standings all evening.
+//           (a Flinch race scores nothing); standings all evening.
 //   'race'  Just race.
 //   'bet'   Betting party (tucked under "Host options"): the paddock card and
 //           bettors from Who Wins?. The ONLY mode that contacts the betting app.
@@ -2673,7 +2923,7 @@ function partyMode(){
   if(/[?&]ww=/.test(location.search)) return 'bet';
   return party.mode||'';
 }
-let sweepLast=null;        // the last scored race: {grinch, scored:[{name,pts,deer}]}
+let sweepLast=null;        // the last scored race: {flinch, scored:[{name,pts,deer}]}
 let curRaceId=0, lastRacePractice=false;
 function shuffled(a){ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 // Deal: every reindeer gets someone. Fewer than 9 names -> some people get two
@@ -2724,8 +2974,8 @@ function sweepAward(){
   if(partyMode()!=='sweep' || !party.draw || lastRacePractice) return null;
   if(party.awarded===curRaceId) return sweepLast;
   party.awarded=curRaceId; party.points=party.points||{};
-  const out={grinch:false, scored:[], map:party.draw.map};
-  if(grinch && grinch.place===1) out.grinch=true;
+  const out={flinch:false, scored:[], map:party.draw.map};
+  if(flinch && flinch.place===1) out.flinch=true;
   else {
     const order=[...deerObjs].filter(Boolean).sort((a,b)=>a.place-b.place);
     [3,2,1].forEach((pts,i)=>{ const d=order[i]; if(!d) return;
@@ -2741,7 +2991,7 @@ function sweepAward(){
 }
 function sweepResultsHTML(){
   const r=sweepAward(); if(!r) return '';
-  const head = r.grinch ? '💚 The Grinch won, so nobody scores this race. Blame the Grinch!'
+  const head = r.flinch ? '🎩 Flinch won, so nobody scores this race. Count your carrots!'
     : '🎁 '+r.scored.map(x=>`<b>${escH(x.name)}</b> +${x.pts} (${x.deer})`).join(' · ');
   return `<div class="pdStand" style="margin:.5rem 0 .2rem">${head}</div>`+standingsLine();
 }
@@ -2799,7 +3049,7 @@ function savePartySetup(){
   party.mode=v; partySave(); closePartySetup(); renderPaddock(); if(v==='bet') wwFetch();
 }
 // The game runs inside a closure: the inline onclick handlers above need these on window
-Object.assign(window, {openPartySetup, closePartySetup, savePartySetup, partyPick, sweepRedraw, partyClearScores, partyClearAll});
+Object.assign(window, {togglePicture, openPartySetup, closePartySetup, savePartySetup, partyPick, sweepRedraw, partyClearScores, partyClearAll});
 // A new party on the same device: forget the guests, the draw and all scores
 function partyClearAll(){
   if(!confirm('Start a new party? This removes every guest name and all scores on this device.')) return;
@@ -2838,7 +3088,7 @@ function tagCount(){
 }
 function top3Raw(){
   const rs=deerObjs.filter(Boolean);
-  if(grinch && grinch.group.visible && (grinch.landed||grinch.finished)) rs.push(grinch);
+  if(flinch && flinch.group.visible && (flinch.landed||flinch.finished)) rs.push(flinch);
   return rs.sort((a,b)=>{
     if(a.finished||b.finished){
       if(a.finished&&b.finished) return a.place-b.place;
@@ -2862,7 +3112,7 @@ function top3Commit(list){
   const ord=['1st','2nd','3rd','4th','5th'];
   el.classList.toggle('five', list.length>3);
   el.innerHTML=list.slice(0,5).map((o,i)=>{
-    const isG=(o===grinch), c=isG?'#2f9e44':SILKS[NAMES.indexOf(o.name)];
+    const isG=(o===flinch), c=isG?FLINCH_COLOR:SILKS[NAMES.indexOf(o.name)];
     const moved=old[i]!==o ? ' pop' : '';
     return `<div class="t3chip${moved}"><span class="t3pos">${ord[i]}</span>`+
       `<span class="t3sw" style="background:${c}"></span><span class="t3txt"><span class="t3nm">${o.name.toUpperCase()}</span>`+
@@ -2978,12 +3228,12 @@ function tagRowUpdate(on){
   const n=top3.shown.length, perRow=(n>3 && W>=H) ? n : 3;
   const maxW=Math.floor((W-16-10*(perRow-1))/perRow);   // a row of pills always fits across
   top3.shown.forEach((o,i)=>{
-    const isG=(o===grinch), g=o.group.position;
-    // anchor: just over the elf's hat (the Grinch stands taller, no rider)
+    const isG=(o===flinch), g=o.group.position;
+    // anchor: just over the elf's hat (Flinch stands taller, no rider)
     _trV.set(g.x, g.y+(isG?3.6:3.75), g.z).project(camera);
     const p=tagRowPill(o);
     // content (rebuilt only when it changes)
-    const idx=NAMES.indexOf(o.name), bg=isG?'#2f9e44':SILKS[idx];
+    const idx=NAMES.indexOf(o.name), bg=isG?FLINCH_COLOR:SILKS[idx];
     const fg=(idx===3||idx===8)?'#222':'#fff';
     const who=isG?'':whoList(o.name, n>5 ? (partyMode()==='bet' ? 6 : 99) : 4);
     const key=i+'|'+o.name+'|'+who+'|'+maxW;
@@ -3146,15 +3396,15 @@ function capturePhotoFinish(d){
   camera.fov=sf; camera.updateProjectionMatrix();
 }
 // ── INSTANT REPLAY playback ──────────────────────────────
-let replayWinIdx=0, replayWinGrinch=false;
+let replayWinIdx=0, replayWinFlinch=false;
 function startReplay(){
   if(replayFrames.length<2) return;
   replayActive=true; replayT=replayFrames[0].t;
   const w=raceWinner();
-  replayWinGrinch = (grinch && w===grinch);
-  replayWinIdx = replayWinGrinch ? -1 : Math.max(0, deerObjs.indexOf(w));
+  replayWinFlinch = (flinch && w===flinch);
+  replayWinIdx = replayWinFlinch ? -1 : Math.max(0, deerObjs.indexOf(w));
   const chip=document.getElementById('tagChip'), nameEl=document.getElementById('tagName');
-  chip.style.background = replayWinGrinch ? '#2f9e44' : SILKS[replayWinIdx];
+  chip.style.background = replayWinFlinch ? FLINCH_COLOR : SILKS[replayWinIdx];
   nameEl.textContent = (w?w.name:'').toUpperCase();
   overlay.classList.add('off');
   document.getElementById('replayExit').style.display='block';
@@ -3187,24 +3437,22 @@ function updateReplay(dt){
     d.group.rotation.y=L(a.d[j+3],b.d[j+3]);
     d.mixer.timeScale=1.5*rate; d.mixer.update(dt);
   });
-  if(grinch){
+  if(flinch){
     if(a.g||b.g){
       const ga=a.g||b.g, gb=b.g||a.g;
-      grinch.group.visible=true; grinch.tag.visible=true;
-      grinch.group.position.set(L(ga[0],gb[0]), L(ga[2],gb[2]), L(ga[1],gb[1]));
-      grinch.group.rotation.y=L(ga[3],gb[3]);
-      emitSparkles(grinch.group.position.x, grinch.group.position.y, grinch.group.position.z, 3);
-      // Laugh again for the cameras near the wire (finish line is at z≈0)
-      if(Math.abs(grinch.group.position.z)<22 && grinch.group.position.x>TR-TW) grinchLaughPose(replayT);
-      else grinchLaughReset();
-      grinch.tag.position.set(grinch.group.position.x, grinch.group.position.y+4.0, grinch.group.position.z);
-      sizeTag(grinch.tag);
-    } else { grinch.group.visible=false; grinch.tag.visible=false; }
+      flinch.group.visible=true; flinch.tag.visible=true;
+      flinch.group.position.set(L(ga[0],gb[0]), L(ga[2],gb[2]), L(ga[1],gb[1]));
+      flinch.group.rotation.y=L(ga[3],gb[3]);
+      emitSparkles(flinch.group.position.x, flinch.group.position.y, flinch.group.position.z, 3);
+      flinchLaughReset(); flinchLimbs(replayT, 1, flinch.group.position.y>1);
+      flinch.tag.position.set(flinch.group.position.x, flinch.group.position.y+4.0, flinch.group.position.z);
+      sizeTag(flinch.tag);
+    } else { flinch.group.visible=false; flinch.tag.visible=false; }
   }
   trackAttachments();
-  // Winner's interpolated position (deer or Grinch)
+  // Winner's interpolated position (deer or Flinch)
   let wx=null,wy=0,wz=null;
-  if(replayWinGrinch){
+  if(replayWinFlinch){
     if(a.g||b.g){ const ga=a.g||b.g, gb=b.g||a.g;
       wx=L(ga[0],gb[0]); wy=L(ga[2],gb[2]); wz=L(ga[1],gb[1]); }
   } else {
@@ -3215,8 +3463,8 @@ function updateReplay(dt){
   let fwx=0,fwz=-1;
   if(wx!==null){
     const j=replayWinIdx*4;
-    const dx0 = replayWinGrinch ? ((b.g&&a.g)?b.g[0]-a.g[0]:0) : b.d[j]-a.d[j];
-    const dz0 = replayWinGrinch ? ((b.g&&a.g)?b.g[1]-a.g[1]:0) : b.d[j+1]-a.d[j+1];
+    const dx0 = replayWinFlinch ? ((b.g&&a.g)?b.g[0]-a.g[0]:0) : b.d[j]-a.d[j];
+    const dz0 = replayWinFlinch ? ((b.g&&a.g)?b.g[1]-a.g[1]:0) : b.d[j+1]-a.d[j+1];
     const dl=Math.hypot(dx0,dz0);
     if(dl>1e-4){ fwx=dx0/dl; fwz=dz0/dl; }
   }
@@ -3284,7 +3532,7 @@ function updateReplay(dt){
 }
 
 function raceWinner(){
-  if(grinch && grinch.place===1) return grinch;
+  if(flinch && flinch.place===1) return flinch;
   return deerObjs.find(d=>d&&d.place===1) || null;
 }
 function topN(n){
@@ -3299,7 +3547,7 @@ function packXZ(){
 }
 // Bounding info for top-3 leaders: centre + spread. Centre is weighted toward
 // the race leader so the leader is guaranteed prominent in every shot.
-// Vertical FOV that fits the top 3 runners (plus a landed Grinch) as seen from
+// Vertical FOV that fits the top 3 runners (plus a landed Flinch) as seen from
 // camera position `from` aimed at `at`: each runner padded by a body length and
 // head-to-hoof height, in the current (often portrait) aspect, +20% margin.
 const FIT_TOP3=new Set(['grandstand','telephoto','headon_low','drone','wire','crane','infield','railcam','across']);
@@ -3327,7 +3575,7 @@ function fitFov(from, at, positions, margin=1.2){
 }
 function fitTop3Fov(from, at){
   const runners=topN(3).map(d=>d.group.position);
-  if(grinch && grinch.landed && !grinch.finished && grinch.group.visible) runners.push(grinch.group.position);
+  if(flinch && flinch.landed && !flinch.finished && flinch.group.visible) runners.push(flinch.group.position);
   return fitFov(from, at, runners);
 }
 // The bunch around the leader. Landscape (TV/PC) takes everyone within 30m of
@@ -3520,7 +3768,7 @@ function updateRace(dt){
     }
   });
 
-  updateGrinch(dt);
+  updateFlinch(dt);
   announcerUpdate();
 
   // REPLAY RECORDING — starts as the leader rounds into the final turn
@@ -3537,8 +3785,8 @@ function updateRace(dt){
         const dd=[];
         deerObjs.forEach(o=>{ if(o) dd.push(o.group.position.x,o.group.position.z,o.group.position.y,o.group.rotation.y); });
         let gg=null;
-        if(grinch && grinch.group.visible){
-          gg=[grinch.group.position.x,grinch.group.position.z,grinch.group.position.y,grinch.group.rotation.y];
+        if(flinch && flinch.group.visible){
+          gg=[flinch.group.position.x,flinch.group.position.z,flinch.group.position.y,flinch.group.rotation.y];
         }
         replayFrames.push({t:raceTime, lp:ldR.progress, fx, fz, d:dd, g:gg});
       }
@@ -3695,18 +3943,18 @@ function directCamera(dt){
     // Side tracking — distance scales with leader spread (tight when bunched, wide when spread)
     const lf=leadersFrame();
     const finalRun = raceFrac>0.88;   // the run to the line — punch in close
-    // On Grinch races HE is the story — the finish camera follows him laughing
+    // On Flinch races HE is the story — the finish camera follows him laughing
     // across the line instead of the deer behind him
     let cx=lf.x, cz=lf.z;
-    if(finalRun && grinchRace && grinch && grinch.group.visible && grinch.speed>0.5){
-      cx=grinch.group.position.x; cz=grinch.group.position.z;
+    if(finalRun && flinchRace && flinch && flinch.group.visible && flinch.speed>0.5){
+      cx=flinch.group.position.x; cz=flinch.group.position.z;
     }
     if(finalRun){
       // RUN TO THE LINE — side-on from the outside rail. They run left→right
       // across the screen, so frame from a little lead room ahead of the
       // leader back to the 3rd-placed runner: the leader sits on the RIGHT
       // with the chasers trailing behind on the left.
-      const lead = (grinchRace && grinch && grinch.group.visible && grinch.landed && !grinch.finished) ? grinch : ld;
+      const lead = (flinchRace && flinch && flinch.group.visible && flinch.landed && !flinch.finished) ? flinch : ld;
       const third = topN(3)[Math.min(2, topN(3).length-1)];
       const lp = lead.finished ? lead.progress : lead.progress + (lead.speed||0)*0.55/CIRC;  // same lag lead as leadersFrame
       const tpP = third.finished ? third.progress : third.progress + (third.speed||0)*0.55/CIRC;
@@ -3918,7 +4166,7 @@ function showResults(){
   const guests=n=>{ const b=(sw&&sw.map) ? (sw.map[n]||[]) : backers(n); return escH(b.join(', ')); };
   const row=(pos,col,nm,who)=>`<tr><td class="pos">${pos}</td><td class="sw"><span style="background:${col}"></span></td><td class="nm">${nm}</td><td class="who">${who}</td></tr>`;
   const rowList=order.map(d=>row(d.place, SILKS[NAMES.indexOf(d.name)], d.name+(d.name==='Rudolph'?' 🔴':''), guests(d.name)));
-  if(grinch && grinch.place===1) rowList.unshift(row(1,'#2f9e44','The Grinch 💚',''));
+  if(flinch && flinch.place===1) rowList.unshift(row(1,FLINCH_COLOR,'Flinch 🎩',''));
   const rows=`<div class="ltHead">${lastRacePractice?'🎓 Practice race results':'Race '+raceCount+' results'}</div>`+twoCols(rowList, 11);
   const winnerName = raceWinner() ? raceWinner().name : order[0].name;
   // Photo finish strip — noses at the line
@@ -3944,7 +4192,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.42.0</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.0</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
@@ -4053,7 +4301,7 @@ const INTRO_SPOT={x:124, z:60};   // pre-race: on the track, outside lane — st
 const WIN_SPOT={x:124, z:24};     // winner's circle, just up the stretch from the finish line
 const intro={active:false, lines:[], i:-1, lineT:0, waitT:0, speaking:false, santa:null, adam:null,
   saved:null, voices:{}, timer:null, camZ:0, shot:null, push:0};
-const S='santa', A='adam', E='elf', G='grinch';
+const S='santa', A='adam', E='elf', G='flinch';
 const INTRO_SCRIPT=[
   // opening
   [[ [A,`Good evening, and welcome to North Pole News! I'm Adam, live at the Reindeer Dash, and this crowd is buzzing!`],
@@ -4121,23 +4369,23 @@ const INTRO_CHEER_SEG = [
     [S,`A big crowd, a fast track, and plenty of cocoa! Ho ho ho!`] ]];
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 function buildWinnerScript(w){
-  if(w===grinch) return pick([
-    [[A,`Well, folks, this is awkward. The Grinch has won the Reindeer Dash.`],
-     [A,`Grinch, how did you pull this off?`],
-     [G,`Pull it off? I simply borrowed the lead. Heh heh heh.`],
-     [A,`You weren't even entered in the race!`],
-     [G,`Details! Rules are for reindeer.`],
-     [A,`Santa, your reaction?`],
-     [S,`Ho ho, no. Somebody check his pockets.`],
-     [G,`Too late! The Golden Carrot is mine! Mwah ha ha!`],
-     [A,`And there he goes. From a very confused winner's circle, I'm Adam, North Pole News.`]],
-    [[A,`I'm in the winner's circle with, uh, the Grinch, who dropped out of the sky and won the Reindeer Dash.`],
-     [A,`Grinch, what was your strategy?`],
-     [G,`Strategy? Wait until they're tired, then fall on them from forty feet. Heh heh heh.`],
-     [A,`Is it true you don't even like racing?`],
-     [G,`I hate racing. I hate cheering. But I love winning!`],
-     [S,`Ho ho, oh dear. I'll be checking my list twice about this one.`],
-     [A,`From trackside, where the stewards are, quote, looking into it, I'm Adam, North Pole News.`]]
+  if(w===flinch) return pick([
+    [[A,`Folks, I have no idea who this is, but he just won the Reindeer Dash.`],
+     [G,`Flinch is the name! Collector of trophies. Mostly other people's.`],
+     [A,`Flinch, you floated in on an umbrella!`],
+     [G,`The front gate wanted a ticket. Hoo hoo hoo!`],
+     [A,`And what's in the sack?`],
+     [G,`Carrots. Were they yours? They look so much better on me.`],
+     [S,`Ho ho, hold on. I'm counting the trophies before anybody leaves.`],
+     [A,`Hang on to your mittens, everyone. I'm Adam, North Pole News.`]],
+    [[A,`I'm in the winner's circle with a gentleman named Flinch, who was not on my list.`],
+     [G,`I'm never on the list, dear boy. That is how I get in!`],
+     [A,`How did you outrun nine reindeer in a tailcoat?`],
+     [G,`Good boots, a stiff breeze, and no manners at all. Hoo hoo hoo!`],
+     [A,`Santa, does he get the Golden Carrot?`],
+     [S,`Ho ho, he can look at it. From over there.`],
+     [G,`Then I shall take a bow instead. And possibly your microphone.`],
+     [A,`He is not getting the microphone. I'm Adam, North Pole News.`]]
   ]);
   const di=deerObjs.indexOf(w), D=w.name, J=JOCKEYS[di], Jf=J.split(' ')[0];
   const order=[...deerObjs].filter(Boolean).sort((a,b)=>a.place-b.place);
@@ -4186,7 +4434,7 @@ function recordWinner(w){
   // Winning margin: how far back the next runner was when the winner hit the line
   let best=-1e9;
   deerObjs.forEach(o=>{ if(o && o!==w) best=Math.max(best,o.progress); });
-  if(w!==grinch && grinch && grinch.landed && !grinch.finished) best=Math.max(best,grinch.progress);
+  if(w!==flinch && flinch && flinch.landed && !flinch.finished) best=Math.max(best,flinch.progress);
   raceStats.margin=Math.max(0,(w.progress-best)*CIRC/2.5);
 }
 const INTRO_SUPERS={adam:['ADAM','North Pole News · Trackside'], santa:['SANTA CLAUS','Owner · Rudolph'],
@@ -4194,98 +4442,150 @@ const INTRO_SUPERS={adam:['ADAM','North Pole News · Trackside'], santa:['SANTA 
 
 function buildSanta(){
   const g=new THREE.Group();
-  // sRGB→linear so Santa red stays Santa red (the renderer outputs sRGB; raw hex reads pastel)
-  const M=(c,r=.7)=>{ const m=clothMat(c,r>=.9?'trim':'cloth'); m.roughness=r; m.color.convertSRGBToLinear(); return m; };
-  const red=M(0xc8102e), white=M(0xf8f8f8,.9), black=M(0x161616,.5), skin=M(0xf1c9a5), gold=M(0xd9a233,.35);
-  [-0.17,0.17].forEach(x=>{
-    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.13,.6,10),red); leg.position.set(x,.42,0); g.add(leg);
-    const boot=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.34),black); boot.position.set(x,.1,.05); g.add(boot);
-  });
-  const belly=new THREE.Mesh(new THREE.SphereGeometry(.46,16,12),red);
-  belly.scale.set(1,1.05,.92); belly.position.y=1.02; g.add(belly);
-  const hem=new THREE.Mesh(new THREE.CylinderGeometry(.43,.44,.12,16),white); hem.position.y=.66; g.add(hem);
-  const belt=new THREE.Mesh(new THREE.CylinderGeometry(.455,.455,.1,16),black); belt.position.y=.92; g.add(belt);
-  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.04),gold); buckle.position.set(0,.92,.44); g.add(buckle);
-  const chest=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,.4,14),red); chest.position.y=1.42; g.add(chest);
-  const placket=new THREE.Mesh(new THREE.BoxGeometry(.1,.85,.04),white); placket.position.set(0,1.12,.42); g.add(placket);
+  const RED=0xa81420, red=cmat(RED), white=cmat(0xefece4,'trim'), black=cmat(0x17130f,'leather'), skin=cmat(0xe3a98a,'skin'),
+        gold=cmat(0xc79a3a,'metal'), hairM=cmat(0xf3f0ea,'hair'), fluff=m=>shells(m,.03,0xf6f3ec,{n:7,f:1.25});
+  // Trousers tucked into tall boots
   [-1,1].forEach(s=>{
-    const arm=new THREE.Group(); arm.position.set(s*.38,1.55,0);
-    const sl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.55,8),red); sl.position.y=-.27; arm.add(sl);
-    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.08,8),white); cuff.position.y=-.55; arm.add(cuff);
-    const mitt=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),black); mitt.position.y=-.64; arm.add(mitt);
-    arm.rotation.z=s*.35; arm.rotation.x=-.25; g.add(arm);
+    const leg=sleeve(.42,.17,.135,red,.04); leg.position.set(s*.17,.78,0); g.add(leg);
+    const boot=sleeve(.27,.128,.1,black,.03); boot.position.set(s*.175,.37,0); g.add(boot);
+    fluff(roll(g,white,.375,.125,.034)).position.x=s*.175;
+    put(g,warp(new THREE.SphereGeometry(1,28,18),v=>{ v.set(v.x*(.098+.016*sm(-.2,.8,v.z)),Math.max(-.055,v.y*(.095-.03*sm(0,1,v.z))),v.z*.185); }),black,s*.185,.075,.065);
+    put(g,new THREE.BoxGeometry(.17,.03,.13),black,s*.18,.015,-.045);
   });
+  // Coat: one rounded shape from the hem to the shoulders. `belly` jiggles on "ho ho"
+  const belly=new THREE.Group(); belly.position.y=1.02; belly.scale.set(1,1.05,.92); g.add(belly);
+  const R=profile([[-.42,.45],[-.3,.468],[-.12,.49],[.05,.485],[.2,.44],[.34,.375],[.46,.315],[.54,.24],[.6,.13]]);
+  put(belly,garment(R,-.42,.6,1,.009),red);
+  const hem=roll(belly,white,-.41,.45,.062); fluff(hem);
+  // Belt follows the body; square buckle
+  const bp=[]; for(let i=0;i<=8;i++){ const y=-.155+.125*i/8; bp.push(new THREE.Vector2(R(y)+.004+.012*Math.sin(Math.PI*i/8),y)); }
+  put(belly,weld(new THREE.LatheGeometry(bp,64,Math.PI)),black).material.side=THREE.DoubleSide;
+  const by=-.0925, bz=R(by)+.022;
+  [[0,.075,.2,.028],[0,-.075,.2,.028],[-.086,0,.028,.15],[.086,0,.028,.15]].forEach(b=>put(belly,new THREE.BoxGeometry(b[2],b[3],.022),gold,b[0],by+b[1],bz));
+  put(belly,new THREE.BoxGeometry(.09,.018,.02),gold,.03,by,bz+.008);
+  // White fur down the front
+  const line=(y0,y1)=>{ const p=[]; for(let i=0;i<=10;i++){ const y=y0+(y1-y0)*i/10; p.push(V3(0,y,R(y)-.008)); }
+    fluff(put(belly,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),24,.043,12),white)); };
+  line(-.4,-.17); line(-.015,.5);
+  fluff(roll(g,white,1.6,.155,.062,1,.12));
+  // Arms: the right hand carries the Golden Carrot (updateIntro moves it)
+  const arm=s=>{ const A=bentArm(g,V3(s*.32,1.47,0),.36,.36,[.125,.108,.09],red);
+    fluff(roll(A.e,white,-.335,.088,.036)); A.hand=fist(A.e,-.43,.064,black,s); poseArm(A,V3(s*.5,1.02,.24),V3(s*.7,-.5,-.6)); return A; };
+  const armR=arm(1); arm(-1);
+  // Face
   const head=new THREE.Group(); head.position.y=1.8; g.add(head);
-  head.add(new THREE.Mesh(new THREE.SphereGeometry(.2,14,12),skin));
-  const beard=new THREE.Mesh(new THREE.SphereGeometry(.22,14,12),white);
-  beard.scale.set(1,1.25,.7); beard.position.set(0,-.17,.08); head.add(beard);
-  const stache=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),white);
-  stache.scale.set(1.9,.55,.7); stache.position.set(0,-.04,.18); head.add(stache);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),M(0xe8888a)); nose.position.set(0,.01,.2); head.add(nose);
+  const hG=headGeo([.172,.2,.178],[
+    [.062,.045,.16,.03,.022,.06,0,0,-.016],[.058,.088,.15,.04,.016,.06,0,0,.012],
+    [0,.02,.18,.018,.04,.06,0,0,.016],[0,-.008,.18,.027,.024,.06,0,0,.04],[.02,-.016,.18,.014,.013,.06,.002,0,.018],
+    [.098,-.02,.13,.042,.036,.07,.012,.004,.022]],.12);
+  const face=cmat(0xe3a98a,'skin'); put(head,tint(hG,face,[[0,-.008,.21,.036,.6],[.1,-.02,.15,.05,.65]]),face);
+  const lids=eyes(head,.06,.046,.139,.024,0x3f6f9a,skin,-.34);
+  const mouth=mouthOf(head,-.082,.168,.034,cmat(0xb4574f,'skin'),.008);
+  [-1,1].forEach(s=>{ const ear=ball(head,skin,s*.176,.0,-.01,.018,.042,.03); ear.rotation.z=-s*.15; });
+  // Full beard grown off the jaw, long at the front, plus sideburns
+  const beard=put(head,hairGeo(hG,v=>{
+    const side=sm(.07,.15,Math.abs(v.x)), th=-.104+.15*side, front=sm(-.05,.04,v.z), m=sm(th+.012,th-.014,v.y)*front;
+    const w=sm(-.08,-.19,v.y)*sm(-.03,.07,v.z), a=Math.atan2(v.x,v.z), curl=Math.sin(a*16+v.y*34)*.5+Math.sin(a*29-v.y*50)*.3;
+    return {g:m>.02?m*(.17+.05*curl):0, d:m>.02?V3(v.x*.12*w,-.25*w+curl*.008,.25*w+m*.012):null}; }),hairM);
+  shells(beard,.032,0xf7f4ee,{n:8,f:.95,droop:1.1});
   [-1,1].forEach(s=>{
-    const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,6,6),black); eye.position.set(s*.07,.07,.175); head.add(eye);
-    const brow=new THREE.Mesh(new THREE.BoxGeometry(.08,.025,.03),white); brow.position.set(s*.07,.115,.175); head.add(brow);
-    const cheek=new THREE.Mesh(new THREE.SphereGeometry(.035,6,6),M(0xf29a9a)); cheek.position.set(s*.11,-.01,.15); head.add(cheek);
+    // Moustache sweeps out and down
+    const mo=put(head,warp(new THREE.SphereGeometry(1,30,20),v=>{ const t=v.x*.5+.5, r=.03*(1-.55*t*t); const rid=1+.1*Math.sin(v.y*9+v.z*5);
+      v.set(s*(t*.125),v.y*r*rid-.052-.05*t*t+.012*Math.sin(t*3.1),v.z*r*rid+.198-.075*t*t); }),hairM);
+    if(s<0){ const ix=mo.geometry.index.array; for(let i=0;i<ix.length;i+=3){ const q=ix[i]; ix[i]=ix[i+1]; ix[i+1]=q; } weld(mo.geometry); }
+    shells(mo,.02,0xfaf8f3,{n:5,f:.6,droop:1});
+    const br=put(head,warp(new THREE.SphereGeometry(1,18,12),v=>{ const t=v.x; v.set(v.x*.04,v.y*.0125-.012*t*t,v.z*.012-.01*t*t); }),hairM,s*.062,.096,.172); br.rotation.z=-s*.16; br.rotation.y=s*.25;
+    shells(br,.014,0xfaf8f3,{n:4,f:.7});
+    // Little round reading glasses
+    const gl=put(head,new THREE.TorusGeometry(.036,.0032,8,30),gold,s*.058,.034,.206); gl.rotation.y=s*.12;
+    head.add(limb([s*.094,.04,.198],[s*.172,.04,.01],.0028,.0028,gold));
   });
-  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.09,14),white); brim.position.y=.16; head.add(brim);
-  const hat=new THREE.Mesh(new THREE.ConeGeometry(.2,.48,14),red); hat.position.set(0,.4,-.04); hat.rotation.x=-.45; head.add(hat);
-  const pom=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),white); pom.position.set(0,.55,-.25); head.add(pom);
-  g.userData={belly, head};
+  head.add(limb([-.022,.04,.214],[.022,.04,.214],.003,.003,gold));
+  // Hat
+  const hat=put(head,flopHat(.183,.62,.27,-.1),red,0,.4,-.015); hat.material=red; red.side=THREE.DoubleSide;
+  const brim=roll(head,white,.118,.168,.046,1.04,-.1); fluff(brim);
+  fluff(ball(head,white,.285,.455,-.115,.062));
+  g.userData={belly, head, mouth, lids, armR, seed:1.7};
   g.scale.setScalar(1.75); g.visible=false; scene.add(g);
   // The Golden Carrot trophy — gold carrot on a little plinth
   const carrot=new THREE.Group();
-  // No environment map in this scene, so real metal renders near-black — fake the shine with a warm glow
-  const goldC=new THREE.Color(0xf2c230).convertSRGBToLinear();
-  const goldT=new THREE.MeshStandardMaterial({color:goldC,emissive:goldC,emissiveIntensity:.35,roughness:.3,metalness:.1});
-  const body=new THREE.Mesh(new THREE.ConeGeometry(.16,.85,12),goldT); body.rotation.x=Math.PI; body.position.y=.55; carrot.add(body);
-  [-0.06,0,0.06].forEach((x,i)=>{ const leaf=new THREE.Mesh(new THREE.ConeGeometry(.05,.32,6),
-      new THREE.MeshStandardMaterial({color:new THREE.Color(0x2e9e44).convertSRGBToLinear()}));
-    leaf.position.set(x,1.1,0); leaf.rotation.z=(i-1)*0.35; carrot.add(leaf); });
-  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,.12,12),goldT); plinth.position.y=.06; carrot.add(plinth);
+  const goldT=new THREE.MeshStandardMaterial({color:new THREE.Color(0xe0a62c).convertSRGBToLinear(),emissive:new THREE.Color(0x7a4e08).convertSRGBToLinear(),roughness:.24,metalness:.65});
+  put(carrot,warp(new THREE.ConeGeometry(.16,.85,28,30),v=>{ const k=1+.03*Math.sin(v.y*70)+.02*Math.sin(v.y*33+v.x*20); v.x*=k; v.z*=k; }),goldT,0,.55,0).rotation.x=Math.PI;
+  ball(carrot,goldT,0,.965,0,.16,.05,.16);
+  const leafM=cmat(0x2f7d3a,'cloth',.6);
+  for(let i=0;i<7;i++){ const a=i*2.4, l=put(carrot,warp(new THREE.ConeGeometry(.035,.36,8,8),v=>{ const t=(v.y+.18)/.36; v.z=v.z*.35+t*t*.12; }),leafM,Math.sin(a)*.045,1.14,Math.cos(a)*.045); l.rotation.set(.12,a,0); }
+  put(carrot,new THREE.CylinderGeometry(.14,.17,.12,32),goldT,0,.06,0);
   carrot.visible=false; scene.add(carrot); intro.carrot=carrot;
   return g;
 }
 function buildReporter(){
   const g=new THREE.Group();
-  // sRGB→linear so Santa red stays Santa red (the renderer outputs sRGB; raw hex reads pastel)
-  const M=(c,r=.7)=>{ const m=clothMat(c,r>=.9?'trim':'cloth'); m.roughness=r; m.color.convertSRGBToLinear(); return m; };
-  const suit=M(0x1f2a44), shirt=M(0xf4f4f4), tie=M(0xc8102e), skin=M(0xe7b98f), hair=M(0x4a2c17,.9), shoe=M(0x151515,.4);
-  [-0.12,0.12].forEach(x=>{
-    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.85,8),suit); leg.position.set(x,.48,0); g.add(leg);
-    const sh=new THREE.Mesh(new THREE.BoxGeometry(.13,.08,.28),shoe); sh.position.set(x,.04,.05); g.add(sh);
+  const navy=cmat(0x232c40), lapel=cmat(0x2b3650), shirt=cmat(0xe9e9e6), tie=cmat(0xa31a26), skin=cmat(0xd9a27e,'skin'),
+        hairM=cmat(0x4d3220,'hair'), shoe=cmat(0x1c120c,'leather'), trou=cmat(0x2a2d33), knit=cmat(0xa31a26,'trim'), btn=cmat(0x14161c,'gloss');
+  [-1,1].forEach(s=>{
+    const th=sleeve(.4,.098,.082,trou,.03); th.position.set(s*.098,.9,0); g.add(th);
+    const sh=sleeve(.42,.08,.066,trou,.05); sh.position.set(s*.102,.5,.005); g.add(sh);
+    put(g,warp(new THREE.SphereGeometry(1,28,18),v=>{ v.set(v.x*(.054+.01*sm(-.3,.6,v.z)),Math.max(-.04,v.y*(.062-.024*sm(0,1,v.z))),v.z*.145); }),shoe,s*.11,.045,.05);
   });
-  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.25,.21,.68,12),suit); torso.position.y=1.24; g.add(torso);
-  const vee=new THREE.Mesh(new THREE.BoxGeometry(.14,.3,.04),shirt); vee.position.set(0,1.42,.22); g.add(vee);
-  const tieM=new THREE.Mesh(new THREE.BoxGeometry(.05,.26,.03),tie); tieM.position.set(0,1.38,.245); g.add(tieM);
-  const lArm=new THREE.Mesh(new THREE.CylinderGeometry(.065,.07,.62,8),suit);
-  lArm.position.set(-.29,1.25,0); lArm.rotation.z=-.12; g.add(lArm);
+  // Wool overcoat to mid-thigh, shirt and tie showing in the V
+  const R=profile([[.62,.235],[.75,.225],[.92,.212],[1.08,.2],[1.25,.218],[1.38,.242],[1.47,.246],[1.54,.196],[1.59,.105],[1.63,.07]]), sz=.7;
+  put(g,garment(R,.62,1.63,sz,.006),navy).material.side=THREE.DoubleSide;
+  const vL=y=>.105*sm(1.14,1.6,y);
+  strip(g,R,sz,1.15,1.6,y=>-vL(y),vL,.007,shirt);
+  strip(g,R,sz,1.16,1.53,y=>-.012-.016*sm(1.5,1.2,y)*sm(1.14,1.2,y),y=>.012+.016*sm(1.5,1.2,y)*sm(1.14,1.2,y),.014,tie);
+  ball(g,tie,0,1.535,.128,.02,.018,.014);
+  [-1,1].forEach(s=>strip(g,R,sz,1.13,1.585,y=>{ const a=s*vL(y), b=s*(vL(y)+.07*sm(1.13,1.44,y)*(1-.45*sm(1.46,1.56,y))); return Math.min(a,b); },
+    y=>{ const a=s*vL(y), b=s*(vL(y)+.07*sm(1.13,1.44,y)*(1-.45*sm(1.46,1.56,y))); return Math.max(a,b); },.015,lapel));
+  strip(g,R,sz,.64,1.13,()=>-.004,()=>.004,.004,cmat(0x10141e));
+  [1.08,.95,.82].forEach(y=>ball(g,btn,.035,y,sz*Math.sqrt(R(y)**2-.035**2)+.006,.0135,.0135,.007));
+  [-1,1].forEach(s=>strip(g,R,sz,.84,.88,()=>Math.min(s*.09,s*.175),()=>Math.max(s*.09,s*.175),.011,lapel));
+  [-1,1].forEach(s=>ball(g,navy,s*.232,1.49,0,.088,.078,.08));
+  // Left arm: cue cards
+  const L=bentArm(g,V3(-.275,1.5,0),.3,.29,[.074,.066,.056],navy); poseArm(L,V3(-.2,1.17,.2),V3(-.6,-.8,-.4));
+  put(L.e,new THREE.CylinderGeometry(.05,.05,.02,20,1,true),shirt,0,-.295,0);
+  fist(L.e,-.335,.036,skin,-1);
+  const card=put(L.e,new THREE.BoxGeometry(.13,.19,.006),shirt,.03,-.36,.045); card.rotation.x=.25;
   // Mic arm: shoulder pivot + ELBOW. Reaching to a guest it's straight; when
   // Adam talks the forearm bends up so the mic points at his own mouth.
-  const arm=new THREE.Group(); arm.position.set(.29,1.52,0); g.add(arm);
-  const upper=new THREE.Mesh(new THREE.CylinderGeometry(.068,.07,.3,8),suit); upper.position.y=-.15; arm.add(upper);
-  const elbow=new THREE.Group(); elbow.position.y=-.29; arm.add(elbow);
-  const joint=new THREE.Mesh(new THREE.SphereGeometry(.066,8,8),suit); elbow.add(joint);
-  const fore=new THREE.Mesh(new THREE.CylinderGeometry(.062,.066,.28,8),suit); fore.position.y=-.14; elbow.add(fore);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.06,8,8),skin); hand.position.y=-.3; elbow.add(hand);
+  const arm=sleeve(.29,.074,.067,navy); arm.position.set(.29,1.52,0); g.add(arm);
+  const elbow=sleeve(.25,.066,.054,navy); elbow.position.y=-.29; arm.add(elbow);
+  put(elbow,new THREE.CylinderGeometry(.049,.049,.02,20,1,true),shirt,0,-.262,0);
+  fist(elbow,-.305,.036,skin,1);
   const mic=new THREE.Group(); mic.position.y=-.33; mic.rotation.x=Math.PI; elbow.add(mic);   // ball points out along the forearm
-  const handle=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.28,8),M(0x111111,.4)); handle.position.y=.06; mic.add(handle);
-  const ball=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),M(0x777777,.9)); ball.position.y=.23; mic.add(ball);
+  put(mic,new THREE.CylinderGeometry(.021,.017,.3,20),cmat(0x15161a,'leather'),0,.06,0);
+  put(mic,new THREE.CylinderGeometry(.036,.024,.05,24),cmat(0x8b9097,'metal'),0,.205,0);
+  shells(ball(mic,cmat(0x33363c,'trim'),0,.25,0,.05,.055,.05,28),.05,0x3a3d44,{n:4,f:18,droop:0});
   const cv=document.createElement('canvas'); cv.width=128; cv.height=64;
   const c=cv.getContext('2d'); c.fillStyle='#c8102e'; c.fillRect(0,0,128,64);
   c.fillStyle='#fff'; c.font='bold 40px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('NPN',64,34);
-  const flag=new THREE.Mesh(new THREE.BoxGeometry(.13,.07,.13),
+  const flag=new THREE.Mesh(new THREE.BoxGeometry(.11,.06,.11),
     [1,2,3,4,5,6].map(()=>new THREE.MeshBasicMaterial({map:srgbTex(new THREE.CanvasTexture(cv)),toneMapped:false})));
-  flag.position.y=.15; mic.add(flag);
+  flag.position.y=.14; mic.add(flag);
+  // Neck and knitted scarf
+  put(g,new THREE.CylinderGeometry(.06,.068,.16,24),skin,0,1.63,-.005);
+  const sc=roll(g,knit,1.598,.092,.036,.92,.16); sc.position.z=.004; const s2=roll(g,knit,1.572,.105,.032,.86,-.05); s2.rotation.y=.12;
+  strip(g,R,sz,1.2,1.56,()=>-.178,()=>-.098,.03,knit);
+  // Face
   const head=new THREE.Group(); head.position.y=1.78; g.add(head);
-  head.add(new THREE.Mesh(new THREE.SphereGeometry(.16,14,12),skin));
-  const hairM=new THREE.Mesh(new THREE.SphereGeometry(.165,14,10,0,Math.PI*2,0,Math.PI*.5),hair);
-  hairM.position.set(0,.02,-.01); head.add(hairM);
+  const hG=headGeo([.134,.166,.148],[
+    [.047,.022,.135,.025,.018,.05,0,0,-.015],[.046,.054,.13,.034,.0125,.05,0,0,.009],
+    [0,.012,.148,.0125,.034,.05,0,0,.018],[0,-.026,.148,.0165,.015,.05,0,-.002,.03],[.0135,-.032,.148,.009,.009,.05,.002,0,.012],
+    [.074,-.022,.1,.03,.028,.05,.006,0,.007],[0,-.076,.13,.034,.02,.05,0,0,.006],
+    [0,-.142,.09,.036,.024,.06,0,-.006,.022],[.07,-.1,.03,.03,.03,.06,.008,0,0]],.26);
+  const face=cmat(0xd9a27e,'skin'); put(head,tint(hG,face,[[0,-.03,.18,.026,.3],[.075,-.03,.11,.036,.3]]),face);
+  const lids=eyes(head,.0465,.021,.1155,.019,0x5a4630,skin,-.2);
+  const mouth=mouthOf(head,-.077,.138,.03,cmat(0xb3705f,'skin'),.004);
   [-1,1].forEach(s=>{
-    const eye=new THREE.Mesh(new THREE.SphereGeometry(.018,6,6),M(0x111111)); eye.position.set(s*.055,.02,.145); head.add(eye);
+    const ear=put(head,warp(new THREE.SphereGeometry(1,20,14),v=>{ const d=sm(.75,.1,Math.hypot(v.y,v.z))*sm(0,.5,v.x*s); v.set(v.x*.012-s*d*.012,v.y*.034,v.z*.02); }),skin,s*.13,-.002,-.008); ear.rotation.y=-s*.4;
+    const br=put(head,warp(new THREE.SphereGeometry(1,18,10),v=>{ const t=v.x*s; v.set(v.x*.028,v.y*.0055*(1.1-.4*t)-.006*t*t,v.z*.006-.008*t*t); }),hairM,s*.047,.056,.1405); br.rotation.z=-s*.08; br.rotation.y=s*.22;
   });
-  const smile=new THREE.Mesh(new THREE.BoxGeometry(.08,.015,.02),M(0x7a3a2a)); smile.position.set(0,-.06,.15); head.add(smile);
-  const scarf=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.08,12),tie); scarf.position.y=1.6; g.add(scarf);
-  g.userData={head, arm, elbow};
+  // Side-parted hair grown off the skull
+  shells(put(head,hairGeo(hG,v=>{
+    const f=sm(-.005,.095,v.z), th=-.075+.176*f-.02*sm(.02,.09,v.x)*f, ear=sm(.1,.125,Math.abs(v.x))*sm(-.045,-.01,v.z)*sm(.05,.02,v.z);
+    const m=sm(th-.006,th+.02,v.y+ .0*ear)*(1-ear*sm(.03,.0,v.y)), a=Math.atan2(v.x+.03,v.z), wv=Math.sin(a*14+v.y*30)*.5+Math.sin(a*23)*.3;
+    const top=sm(.05,.16,v.y), part=Math.exp(-(((v.x-.055)/.008)**2))*top;
+    return {g:m>.03?m*(.07+.07*top+.018*wv-.07*part):0, d:m>.03?V3(-.012*top,.008*top,.012*sm(.03,.12,v.z)*top):null}; }),hairM),.009,0x553823,{n:5,f:1.5,droop:.4});
+  g.userData={head, arm, elbow, mouth, lids, seed:0};
   g.scale.setScalar(1.7); g.visible=false; scene.add(g);
   return g;
 }
@@ -4300,10 +4600,10 @@ function introPickVoices(){
     santa: ann.voice || male(gb,[/Male/i]) || gb[0] || null,     // the race caller's British male, pitched way down
     elf: au[0] || byLang(/en[-_](IE|IN|NZ|ZA)/i)[0] || null
   };
-  intro.voices.grinch=intro.voices.adam;            // US voice, pitched down to a sneer
+  intro.voices.flinch=intro.voices.adam;            // US voice, pitched down to a sneer
 }
 const INTRO_STYLE={adam:{pitch:.95, rate:1.08}, santa:{pitch:.68, rate:.88}, elf:{pitch:1.8, rate:1.15},
-  grinch:{pitch:.6, rate:.95}};  // pitch extremes sound quieter on phone speakers
+  flinch:{pitch:.6, rate:.95}};  // pitch extremes sound quieter on phone speakers
 function introSpeak(who, text, done, avoid){
   clearTimeout(intro.timer);
   const words=text.split(/\s+/).length;
@@ -4333,7 +4633,7 @@ function buildIntroHud(){
       padding:5px 10px;border-radius:6px;color:#fff;font-weight:700;letter-spacing:.06em;font-size:.85rem">
       <span style="background:#c8102e;padding:2px 7px;border-radius:3px">NPN</span> NORTH POLE NEWS
       <span id="ihLive" style="color:#ff4d4d">● LIVE</span></div>
-    <div style="pointer-events:auto;position:fixed;top:12px;right:14px;display:flex;gap:8px">
+    <div class="ihBtns" style="pointer-events:auto;position:fixed;top:12px;right:14px;display:flex;gap:8px">
       <button id="ihPause" style="font-family:Fredoka,sans-serif;font-weight:700;border:none;background:rgba(255,255,255,.9);
         color:#1a1340;padding:.45rem 1.1rem;border-radius:999px;cursor:pointer">⏸ Pause</button>
       <button id="ihSkip" style="font-family:Fredoka,sans-serif;font-weight:700;border:none;background:rgba(255,255,255,.9);
@@ -4355,7 +4655,7 @@ function buildIntroHud(){
 function startIntro(){ startShow('pre'); }
 // kind 'pre': Santa + Rudolph & Hermey before the races.
 // kind 'win': the winner's circle — the winning jockey on their reindeer (or
-// the Grinch, if he stole it), Santa with the Golden Carrot.
+// Flinch, if he stole it), Santa with the Golden Carrot.
 function startShow(kind){
   const star = kind==='pre' ? deerObjs[8] : raceWinner();
   if(!star) return;
@@ -4363,8 +4663,8 @@ function startShow(kind){
   if(!intro.santa){ intro.santa=buildSanta(); intro.adam=buildReporter(); buildIntroHud(); }
   introPickVoices();
   intro.kind=kind; intro.star=star;
-  const isGrinch = star===grinch;
-  const di = isGrinch ? -1 : deerObjs.indexOf(star);
+  const isFlinch = star===flinch;
+  const di = isFlinch ? -1 : deerObjs.indexOf(star);
   if(kind==='pre'){
     intro.lines=[]; INTRO_SCRIPT.forEach(seg=>intro.lines.push(...pick(seg===INTRO_BET_SEG && partyMode()!=='bet'
       ? (partyMode()==='sweep' ? INTRO_SWEEP_SEG : INTRO_CHEER_SEG) : seg)));
@@ -4373,16 +4673,16 @@ function startShow(kind){
   } else {
     intro.lines=buildWinnerScript(star);
     // Family Sweepstake: Adam congratulates whoever drew the winner
-    const drew = (!isGrinch && sweepLast && !sweepLast.grinch)
+    const drew = (!isFlinch && sweepLast && !sweepLast.flinch)
       ? [...new Set(sweepLast.scored.filter(x=>x.pts===3).map(x=>x.name))] : [];
     if(drew.length && intro.lines.length>1){
       const who = drew.length===1 ? drew[0] : drew.slice(0,-1).join(', ')+' and '+drew[drew.length-1];
       intro.lines.splice(intro.lines.length-1, 0, [A, `And a big Christmas cheer for ${who}, who drew ${star.name} in tonight's sweepstake!`]);
     }
     intro.supers={adam:['ADAM','North Pole News · Winner\'s Circle'], santa:['SANTA CLAUS','Presenting the Golden Carrot'],
-      elf: isGrinch ? ['',''] : [JOCKEYS[di].toUpperCase(), `Winning jockey · ${star.name}`],
-      grinch:['THE GRINCH','Winner?! · Not entered']};
-    intro.ticker = isGrinch ? 'BREAKING: GRINCH STEALS THE REINDEER DASH · STEWARDS "LOOKING INTO IT" · CHECK YOUR POCKETS'
+      elf: isFlinch ? ['',''] : [JOCKEYS[di].toUpperCase(), `Winning jockey · ${star.name}`],
+      flinch:['FLINCH','Winner?! · Nobody invited him']};
+    intro.ticker = isFlinch ? 'BREAKING: UNINVITED GUEST WINS THE REINDEER DASH · STEWARDS COUNTING THE CARROTS · UMBRELLA HELD AS EVIDENCE'
       : `${star.name.toUpperCase()} WINS THE REINDEER DASH · RIDDEN BY ${JOCKEYS[di].toUpperCase()} · GOLDEN CARROT PRESENTED BY SANTA`;
   }
   // Each jockey gets their own squeak
@@ -4392,7 +4692,7 @@ function startShow(kind){
   intro.saved={p:star.group.position.clone(), r:star.group.rotation.y, v:star.group.visible};
   intro.santa.position.set(X,0,Z-2.1);  intro.santa.rotation.y=-Math.PI/2+0.4;   // turned toward Adam
   intro.adam.position.set(X,0,Z);       intro.adam.rotation.y=-Math.PI/2;
-  if(isGrinch){
+  if(isFlinch){
     star.group.position.set(X+0.2,0,Z+2.3); star.group.rotation.set(0,-Math.PI/2-0.45,0);
     star.group.visible=true; if(star.tag) star.tag.visible=false;
   } else {
@@ -4429,7 +4729,7 @@ function nextIntroLine(){
   const prev=intro.lines[intro.i-1], first=intro.i<2, last=intro.i>=intro.lines.length-2;
   const nextWho=(intro.lines[intro.i+1]||[])[0];
   intro.shot = (first||last) ? 'wide' : who===A ? ('two_'+(nextWho&&nextWho!==A?nextWho:S)) : who;
-  intro.shot = intro.shot.replace('grinch','elf');   // the Grinch is framed like the jockey (the "star" slot)
+  intro.shot = intro.shot.replace('flinch','elf');   // Flinch is framed like the jockey (the "star" slot)
   const cap=introHud.querySelector('#ihCap');
   cap.innerHTML=`<b style="color:#f4c95d">${intro.supers[who][0]}:</b> ${text}`;
   // Name super the first time each person speaks
@@ -4459,7 +4759,7 @@ function endIntro(){
   const star=intro.star;
   if(star && intro.saved){ star.group.position.copy(intro.saved.p); star.group.rotation.set(0,intro.saved.r,0); star.group.visible=intro.saved.v; }
   if(star && star.noseGroup) star.noseGroup.scale.setScalar(1);
-  if(star===grinch) grinchLaughReset();
+  if(star===flinch) flinchLaughReset();
   if(star && star.elf && star.elf.userData.head) star.elf.userData.head.rotation.y=0;
   intro.santa.visible=intro.adam.visible=intro.carrot.visible=false;
   if(intro.light){ hemiLight.intensity=intro.light[0]; sunLight.intensity=intro.light[1]; }
@@ -4471,7 +4771,7 @@ function endIntro(){
 function updateIntro(dt){
   if(intro.paused) return;              // frozen frame (still rendered)
   intro.lineT+=dt; intro.push+=dt;
-  const rud=intro.star, isG=rud===grinch;
+  const rud=intro.star, isG=rud===flinch;
   if(!isG){ rud.mixer.timeScale=1; rud.mixer.update(dt); }
   trackAttachments();                   // seats the jockeys + places Rudolph's nose
   const line=intro.lines[intro.i]||[], who=line[0], text=line[1]||'';
@@ -4481,7 +4781,7 @@ function updateIntro(dt){
   if(rud.elf){ rud.elf.rotation.y=rud.group.rotation.y+0.35;
     const hd=rud.elf.userData.head; if(hd) hd.rotation.y=0.95;
     if(talk(E)) rud.elf.position.y+=Math.abs(Math.sin(t*9))*0.05; }
-  if(isG){ if(talk(G) && /heh|ha ha|mwah/i.test(text)) grinchLaughPose(t); else { grinchLaughReset(); rud.group.rotation.y=-Math.PI/2-0.45; }
+  if(isG){ if(talk(G) && /hoo hoo|a bow/i.test(text)) flinchLaughPose(t); else { flinchLaughReset(); rud.group.rotation.y=-Math.PI/2-0.45; }
            rud.group.position.y = talk(G) ? Math.abs(Math.sin(t*8))*0.06 : 0; }
   // The Golden Carrot: Santa holds it at his side, and raises it to present
   if(intro.carrot.visible){
@@ -4494,6 +4794,9 @@ function updateIntro(dt){
   const hoho=talk(S) && /ho ho/i.test(text);
   sh.belly.scale.set(1+(hoho?Math.sin(t*22)*0.03:0), 1.05+(hoho?Math.sin(t*22)*0.04:0), .92);
   ah.head.rotation.x = talk(A) ? Math.sin(t*8)*0.05 : 0;
+  talkFace(sh,talk(S),t); talkFace(ah,talk(A),t); if(isG) talkFace(rud.group.userData,talk(G),t);
+  // Santa's right hand follows the trophy
+  poseArm(sh.armR, intro.carrot.visible ? intro.santa.worldToLocal(intro.carrot.position.clone()).add(V3(-.02,.03,-.02)) : V3(.5,1.02,.24), V3(.7,-.5,-.6));
   // Adam turns toward whoever has the floor (Santa on his right of screen-left,
   // the jockey up on Rudolph to screen-right)…
   const turnTo = who===S ? -Math.PI/2-0.6 : (who===E||who===G) ? -Math.PI/2+0.5 : -Math.PI/2;
@@ -4503,7 +4806,7 @@ function updateIntro(dt){
   // in front of his own chin.
   const mouth = who===S ? sh.head.localToWorld(new THREE.Vector3(0,-.07,.24))
     : who===E && rud.elf ? (rud.elf.userData.head||rud.elf).localToWorld(new THREE.Vector3(0,.285,.14))
-    : who===G ? rud.group.localToWorld(new THREE.Vector3(0,2.05,.32))
+    : who===G ? rud.group.localToWorld(new THREE.Vector3(-.12,1.84,.62))
     : ah.head.localToWorld(new THREE.Vector3(0,-.12,.55));
   intro.adam.updateMatrixWorld();
   let wantArm, wantElbow;
