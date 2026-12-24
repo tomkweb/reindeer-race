@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.45.0 (version string appears in exactly 4 places —
+- **Current version:** v8.45.1 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -453,6 +453,10 @@ gets (fur, post FX, ground bumps, full crowd). Normal stays the default for ever
 - Too slow: post FX + fur go off first (<40 fps), then resolution drops (<33 fps).
 - Browser killed while in Full: the leftover `rr_full_open` note puts the next start back to Normal, with a message.
 - Upright phones: the interview's Pause/Skip (`.ihBtns`) sit below the banner; they used to cover "LIVE".
+- v8.45.1 (Tom, on a real phone): everyone was blurred on both homestretch passes (wire cam, ~250 m). Phones read
+  the depth texture coarsely unless it is declared `highp`, so far runners looked out of focus. Now `highp`, and
+  on phones the blur fades out when the subject is 30-50 m away. Reproduce on a PC by rounding depth in the
+  shader: `unpackHalf2x16(packHalf2x16(vec2(d))).x`. Emulated phones do NOT show it otherwise.
 - Tested in Chrome phone emulation and headless WebKit only, on Tom's PC: real-phone speed is unknown.
 
 ## Look / rendering (v8.20.0 — Tom: "overall cheap look on PC browser")
