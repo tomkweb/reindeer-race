@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.45.5 (version string appears in exactly 4 places —
+- **Current version:** v8.45.6 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -258,9 +258,9 @@ Tom (Dec 2026): 9 similar brown deer + small tags made the race hard to follow.
   seeded with fake bettors; never point tests at the live app's data.
 
 ## Party setup — one build, no URL switches (v8.32.0, Dec 2026)
-Three parties in Dec 2026: Tom's 12/19 (betting, play money), Adam's 12/26
-(betting, real cash), cousin Sandy's (TBD: race only, cast from her phone; she
-gets ONLY the game URL — nothing about Who Wins? may appear on her screen).
+Three parties in Dec 2026 (settings as of 12/13): Tom's 12/19 (sweepstake, no
+betting), Adam's 12/26 (betting, PLAY money), cousin Sandy's 12/26 (sweepstake,
+cast from her phone; she gets ONLY the game URL — nothing about Who Wins? may appear on her screen).
 - First title screen shows a chooser: **📺 Just the race** or **🎲 Sweepstake**
   (guests' names). "Host options ▸" hides **🎟 Betting party** so Sandy never
   sees it. Saved per device in localStorage `rr_party_v1` (`partyMode()`:
@@ -541,6 +541,9 @@ headless rAF throttling makes live-race timing useless. Syntax-check the
 main script block with node vm before every delivery.
 
 ## Open items
+- Support floor for older phones (Tom's global rule, 2026-12-20) is NOT set for this
+  game yet: no oldest iOS/Android version chosen, no older-browser feature check done
+- Full picture (v8.45.x) speed on real phones is still unmeasured
 - OFFERED, not chosen: pre-recorded voices (generate interview lines — and
   stitched announcer pieces — as audio files) so voices can't fail on the
   night; would need a TTS tool (installing `edge-tts` was blocked by the
@@ -617,6 +620,6 @@ main script block with node vm before every delivery.
 **Derby Day betting app** — `tomkweb/derbyDay2026`, live at
 tomkderby.pythonanywhere.com, branch `derby-2027-dev`. Flask/SQLite
 pari-mutuel betting: guests bet on these reindeer races at Christmas
-(name + PIN at /bet, teller collects cash, TV shows pools). Needs a
-9-reindeer seed and a between-races reset flow. Its CLAUDE.md lives in
-the DerbyDaySMS project folder.
+(name + PIN at /bet, teller collects cash, TV shows pools). Now called
+**Who Wins?**; its Reindeer mode (9 reindeer, next-race flow, parties) is built
+and live. Its CLAUDE.md lives in the DerbyDaySMS project folder.

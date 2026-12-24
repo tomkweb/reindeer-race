@@ -2,8 +2,11 @@
 
 A real-time 3D reindeer race simulation that runs in the browser. Nine reindeer
 gallop down a snowy track with broadcast-style camera work (aerial, chase, rail,
-finish line). Each deer randomly takes off and floats back down mid-race. All
+finish line), a live announcer, a grandstand crowd, and interviews before and
+after the race. Each deer randomly takes off and floats back down mid-race. All
 finishers land on the track.
+
+Play it: https://tomkweb.github.io/reindeer-race
 
 ## Running it
 
@@ -21,13 +24,19 @@ Then open `http://localhost:8080` in a browser.
 ## Controls
 
 - **Start Race** — begins the countdown and the race
-- **Auto / Aerial / Chase / Rail / Finish** — manual camera override
+- **Intro** — the pre-race interview
+- **Practice race** — a race that doesn't count
+- **⚙ Party** — how you're playing: just the race, or a sweepstake with guests' names
+- **✨ Picture** (phones only) — Normal, or Full for everything a PC shows
+- Cameras cut automatically; add `?cams` to the address for manual camera buttons
 
 ## Files
 
 - `index.html` — the race app (Three.js, single file)
 - `scene.gltf` / `scene.bin` — the deer model and skeleton
 - `audio/crowd_*.mp3` — crowd ambience loops and cheers
+- `host.html` — race night guide for whoever hosts; `setup.html` — setup checklist
+- `guide/` — styles and pictures for those two pages
 
 ## Credits
 
