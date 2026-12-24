@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.45.4</title>
+<title>Reindeer Dash v8.45.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -228,7 +228,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.4</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.5</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -285,7 +285,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.45.4';
+const VERSION='v8.45.5';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#a87d52','#8f6440','#c09a6c','#74523a','#ab8a62','#86603f','#cdb48c','#664a36','#8c4128'];   // natural reindeer coats (sRGB); Rudolph a red-brown
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -468,12 +468,46 @@ function ttsGuard(u, v, retry){
   u.addEventListener('end',()=>clearTimeout(wd));
   return e=>{ clearTimeout(wd); return e && TTS_FATAL.test(e.error||'') ? fail() : false; };
 }
+// INFLECTION (Dec 2026, Tom: "honor exclamation points"). Speech engines read '!'
+// almost flat, and pitch can only be set per utterance, so a line is spoken one
+// sentence at a time. Returns [{text, mood:'!'|'?'|'.', k}], k = how many '!'
+// sentences came before it (they climb). One- and two-word bits join the next
+// sentence of the same mood ("What! A! Finish!") so they don't come out choppy.
+function sentences(text){
+  const out=[]; let cur=[];
+  const flush=()=>{ if(!cur.length) return; const s=cur.join(' '), m=(s.match(/([.!?])[^.!?]*$/)||[])[1]||'.', p=out[out.length-1]; cur=[];
+    if(p && p.mood===m && p.text.split(' ').length<3) p.text+=' '+s; else out.push({text:s,mood:m}); };
+  text.trim().split(/\s+/).forEach(w=>{ cur.push(w); if(/[.!?…]["')]*$/.test(w) && !/^(Mrs|Mr|Dr|St)\.$/.test(w)) flush(); });
+  flush(); let k=0; out.forEach(p=>{ p.k=k; if(p.mood==='!') k++; });
+  return out;
+}
+// Queue the sentences back to back in one voice. Each one's failure watchdog
+// starts only when the sentence before it ends; a failure re-speaks what's left.
+function speakParts(parts, v, lang, cb){
+  const us=parts.map(p=>{ const u=new SpeechSynthesisUtterance(p.text);
+    if(v){ u.voice=v; u.lang=v.lang; } else u.lang=lang;
+    u.pitch=Math.max(0,Math.min(2,p.pitch)); u.rate=p.rate; u.volume=p.vol; return u; });
+  const guard=[], arm=i=>{ guard[i]=ttsGuard(us[i], v, bad=>{ if(cb.alive()) cb.fail(parts.slice(i).map(p=>p.text).join(' '), bad); }); };
+  us.forEach((u,i)=>{
+    u.onstart=()=>{ if(cb.alive() && cb.start) cb.start(i); };
+    u.onboundary=e=>{ if(cb.alive() && cb.word && (!e.name||e.name==='word')) cb.word(e.charIndex); };
+    u.onend=u.onerror=e=>{
+      const err=e && e.type==='error';
+      if(err && guard[i] && guard[i](e)) return;        // re-spoken on a working voice
+      if(!cb.alive()) return;
+      if(cb.end) cb.end(i,err);
+      if(!err && i<us.length-1) arm(i+1); else cb.done();
+    };
+  });
+  arm(0); us.forEach(u=>speechSynthesis.speak(u));
+  return us;                                            // keep a reference: Chrome can lose events otherwise
+}
 function say(txt, opts={}){
   if(!ann.on) return false;
   try{
     if(!window.speechSynthesis) return false;
     const pri = opts.force ? 4 : (opts.pri||1);
-    const busy = speechSynthesis.speaking && ann.cur;
+    const busy = ann.cur && (speechSynthesis.speaking || performance.now()<(ann.cur.gap||0));
     if(busy){
       if(pri<=1) return false;
       if(pri<4){
@@ -485,25 +519,22 @@ function say(txt, opts={}){
     }
     speechSynthesis.cancel();
     const text = typeof txt==='function' ? txt() : txt;
-    const u=new SpeechSynthesisUtterance(text);
     const v=ttsVoice(ann.voice,'en-GB',true,opts._avoid);
-    if(v){ u.voice=v; u.lang=v.lang; } else u.lang='en-GB';
     // High-energy caller, but unhurried on names (v8.37.0 rate ~1.0-1.08; real callers hold ~3 words/s and don't
     // speed up much at the finish) and pitched up from the first call, climbing
     // toward a near-octave shout at the wire — excitement is carried by pitch.
     const r=opts.rate||1.15, p=opts.pitch||1.05;
-    u.rate=1.0+Math.min(0.08,Math.max(0,(r-1.1)*0.25));   // v8.37.0: was 1.15-1.25 — Tom: names went by too fast
-    u.pitch=Math.min(1.9, 1.15+Math.max(0,p-1)*2.0); u.volume=1;
+    const rate=1.0+Math.min(0.08,Math.max(0,(r-1.1)*0.25));   // v8.37.0: was 1.15-1.25 — Tom: names went by too fast
+    const base=Math.min(1.9, 1.15+Math.max(0,p-1)*2.0);
+    const parts=sentences(text).map(s=>({text:s.text, rate, vol:1,
+      pitch: s.mood==='!' ? base+.2+.08*s.k : base}));
     const me={pri}; ann.cur=me;
-    const failed=ttsGuard(u, v, bad=>{ if(ann.cur===me){ ann.cur=null; say(text, Object.assign({},opts,{force:true,_avoid:bad})); } });
-    u.onend=u.onerror=e=>{
-      if(e && e.type==='error' && failed(e)) return;   // re-spoken on a working voice
-      if(ann.cur!==me) return;
-      ann.cur=null;
-      const q=ann.pending; ann.pending=null;
-      if(q && performance.now()<q.until && (!q.opts.valid || q.opts.valid())) say(q.txt, q.opts);
-    };
-    speechSynthesis.speak(u);
+    me.us=speakParts(parts, v, 'en-GB', {alive:()=>ann.cur===me,
+      fail:(rest,bad)=>{ ann.cur=null; say(rest, Object.assign({},opts,{force:true,_avoid:bad})); },
+      end:()=>{ me.gap=performance.now()+800; },        // a breath between sentences isn't the end of the call
+      done:()=>{ ann.cur=null;
+        const q=ann.pending; ann.pending=null;
+        if(q && performance.now()<q.until && (!q.opts.valid || q.opts.valid())) say(q.txt, q.opts); }});
     return true;
   }catch(e){ return false; }
 }
@@ -524,7 +555,7 @@ function announcerUpdate(){
   if(!racing) return;
   // Safety net: some Android TTS engines occasionally skip the 'end' event, which
   // would strand the queued line (and block colour calls) — flush it ourselves
-  if(ann.pending && window.speechSynthesis && !speechSynthesis.speaking){
+  if(ann.pending && window.speechSynthesis && !speechSynthesis.speaking && !(ann.cur && performance.now()<(ann.cur.gap||0))){
     const q=ann.pending; ann.pending=null; ann.cur=null;
     if(performance.now()<q.until && (!q.opts.valid || q.opts.valid())) say(q.txt, q.opts);
   }
@@ -607,12 +638,12 @@ function announcerUpdate(){
   if(frac>0.05 && frac<SEG.home && raceTime-ann.lastCall>3 && !leadCallDue){
     if(!(window.speechSynthesis && speechSynthesis.speaking) && !ann.pending){
       ann.lastCall=raceTime;
-      const g=lengthsTxt(gapL(ord[0],ord[1]));
+      const gl=gapL(ord[0],ord[1]), g=lengthsTxt(gl), x=gl<.75?'!':'.';   // tight at the front: the caller gets excited
       if(say(pick([
-        `${ord[0].name} by ${g}, ${ord[1].name} second, ${ord[2].name} third.`,
-        `${ord[0].name} leads ${ord[1].name} by ${g}.`,
-        `${ord[0].name} in front, ${ord[1].name} ${g} back.`,
-        `${ord[0].name}, ${ord[1].name}, then ${ord[2].name}.`]),{pri:1,rate:exR,pitch:exP})) named();
+        `${ord[0].name} by ${g}, ${ord[1].name} second, ${ord[2].name} third${x}`,
+        `${ord[0].name} leads ${ord[1].name} by ${g}${x}`,
+        `${ord[0].name} in front, ${ord[1].name} ${g} back${x}`,
+        `${ord[0].name}, ${ord[1].name}, then ${ord[2].name}${x}`]),{pri:1,rate:exR,pitch:exP})) named();
     }
   }
   // ── the stretch run: urgent two-name calls whenever the caller is free ──
@@ -4234,7 +4265,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.4</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.5</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>
@@ -4651,14 +4682,14 @@ const INTRO_STYLE={adam:{pitch:.95, rate:1.08}, santa:{pitch:.68, rate:.88}, elf
 // more), opens once per syllable, shuts at commas and full stops, re-aligns on
 // every word the engine reports, and learns each voice's real pace line by line.
 const lip={on:false, words:[], total:0, pos0:0, t0:0, cap:Infinity, pace:{}, who:''};
-function lipLoad(who,text){
-  const rate=INTRO_STYLE[who].rate; let t=0; lip.words=[]; lip.who=who; lip.on=false; lip.cap=Infinity;
+function lipLoad(who,text,rate){
+  let t=0, talk=0; lip.words=[]; lip.who=who; lip.on=false; lip.cap=Infinity;
   for(const m of text.matchAll(/\S+/g)){
     const w=m[0].toLowerCase(), core=w.replace(/[^a-z0-9]/g,''); if(!core) continue;
     const n=Math.max(1,(core.replace(/e$/,'').match(/[aeiouy]+|\d/g)||[]).length), d=(.09+.15*n)/rate;
-    lip.words.push({c:m.index,t,d,n}); t+=d+(/[.!?…]["')]*$/.test(w)?.42:/[,;:—-]["')]*$/.test(w)?.2:0)/rate;
+    lip.words.push({c:m.index,t,d,n}); talk=t+d; t+=d+(/[.!?…]["')]*$/.test(w)?.42:/[,;:—-]["')]*$/.test(w)?.2:0)/rate;
   }
-  lip.total=t;
+  lip.total=talk;
 }
 function lipStart(){ lip.on=true; lip.pos0=0; lip.t0=performance.now(); }
 function lipWord(ci){
@@ -4671,33 +4702,32 @@ function lipOpen(){
   const w=lip.words.find(w=>p>=w.t && p<w.t+w.d); if(!w) return 0;
   const k=(p-w.t)/w.d*w.n; return Math.sin((k%1)*Math.PI)*(.72+.28*Math.sin(w.c*2.1+Math.floor(k)*1.7));
 }
+// How each sentence is delivered, on top of the speaker's own voice
+const MOOD={'!':{p:1.24, r:1.07, v:1}, '?':{p:1.09, r:1, v:.95}, '.':{p:.92, r:.97, v:.88}};
 function introSpeak(who, text, done, avoid){
-  lipLoad(who,text);
-  clearTimeout(intro.timer);
-  const words=text.split(/\s+/).length;
+  const st=INTRO_STYLE[who];
+  const parts=sentences(text).map(s=>{ const m=MOOD[s.mood];
+    return {text:s.text, pitch:st.pitch*(m.p+(s.mood==='!'?.06*s.k:0)), rate:st.rate*m.r, vol:m.v}; });
   // Fallback clock: if speech is off/unavailable (or 'end' never fires), the
-  // captions still advance at a natural reading pace
-  intro.timer=setTimeout(done, (words/2.4)*1000/INTRO_STYLE[who].rate + 1400);
-  if(!ann.on || !window.speechSynthesis){ lipStart(); return; }
+  // captions still advance at a natural reading pace (restarted at each sentence)
+  const clock=(i,extra)=>{ clearTimeout(intro.timer);
+    const words=parts.slice(i).reduce((n,p)=>n+p.text.split(' ').length,0);
+    intro.timer=setTimeout(done, (words/2.4)*1000/st.rate + 500*(parts.length-1-i) + extra); };
+  clock(0,1400); lip.on=false;
+  if(!ann.on || !window.speechSynthesis){ lipLoad(who,text,st.rate); lipStart(); return; }
   try{
     speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text); intro.utt=u;
-    const mine=()=>intro.utt===u && intro.active && !intro.paused;
-    let t0=0, heard=false;
-    u.onstart=()=>{ if(mine()){ t0=performance.now(); lipStart(); } };
-    u.onboundary=e=>{ if(mine() && (!e.name||e.name==='word')){ heard=true; lipWord(e.charIndex); } };
     const lang=(who==='elf'?'en-AU':who==='santa'?'en-GB':'en-US');
     const v=ttsVoice(intro.voices[who], lang, who!=='elf', avoid);
-    if(v){ u.voice=v; u.lang=v.lang; } else u.lang=lang;
-    const failed=ttsGuard(u, v, bad=>{ if(intro.active && !intro.paused) introSpeak(who, text, done, bad); });
-    u.onerror=e=>{ failed(e); };
-    u.pitch=INTRO_STYLE[who].pitch; u.rate=INTRO_STYLE[who].rate; u.volume=1;
-    u.onend=()=>{
-      if(mine()){ lip.on=false;
+    const me={}; intro.utt=me; let t0=0, heard=false;
+    me.us=speakParts(parts, v, lang, {alive:()=>intro.utt===me && intro.active && !intro.paused,
+      start:i=>{ t0=performance.now(); heard=false; clock(i,2500); lipLoad(who,parts[i].text,parts[i].rate); lipStart(); },
+      word:c=>{ heard=true; lipWord(c); },
+      end:(i,err)=>{ lip.on=false;
         const r=(performance.now()-t0)/1000/lip.total;       // how fast this voice really talks
-        if(t0 && !heard && r>.5 && r<2.2) lip.pace[who]=r; }
-      clearTimeout(intro.timer); intro.timer=setTimeout(done, 380); };
-    speechSynthesis.speak(u);
+        if(!err && t0 && !heard && lip.words.length>3 && r>.5 && r<2.2) lip.pace[who]=r; },
+      fail:(rest,bad)=>introSpeak(who, rest, done, bad),
+      done:()=>{ clearTimeout(intro.timer); intro.timer=setTimeout(done, 380); }});
   }catch(e){}
 }
 let introHud=null;

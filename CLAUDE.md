@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.45.4 (version string appears in exactly 4 places —
+- **Current version:** v8.45.5 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -89,6 +89,11 @@ transcribed; audio + frames measured locally, nothing from it committed):
   NOISE` into a vm with mocked speechSynthesis (duration ≈ words/3s + 0.35s)
   and simplified race physics; v8.11 called 26% of lead changes, v8.12 ~73%
   (the rest are re-passed before they can be called), median delay ~1.1s.
+- **Inflection (v8.45.5, Tom: "honor exclamation points"):** engines read "!" flat and pitch is per utterance, so
+  `sentences()` splits a line and `speakParts()` queues one utterance per sentence (~20 ms gaps on Windows voices). Interviews use
+  `MOOD` ("!" up, "?" slight lift, "." calmer); the caller adds +.2 pitch per "!" (climbing), rate unchanged (names).
+  Mid-race calls end in "!" when the front two are within 3/4 length. So punctuation in any script line IS the delivery.
+  Testing: real voices share ONE Windows speech engine; run one browser at a time or lines start late and restart.
 - The race is 1.25 "miles" = 10 furlongs.
 
 ## Voice fallback (v8.18.1) — IMPORTANT
