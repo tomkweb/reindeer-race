@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0d1530">
-<title>Reindeer Dash v8.45.3</title>
+<title>Reindeer Dash v8.45.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -228,7 +228,7 @@ canvas{display:block;}
 
 <div class="overlay" id="overlay">
   <div class="card">
-    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.3</small></h1>
+    <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.4</small></h1>
     <p class="sub">9 runners &middot; oval track &middot; 1 lap</p>
     <div class="progress"><div class="bar" id="loadBar"></div></div>
     <div id="loadMsg" style="color:#c6d2ec;font-size:.9rem;margin-bottom:1.2rem">Loading... 0/9</div>
@@ -285,7 +285,7 @@ window.onerror=function(msg,src,line){
   return false;
 };
 (function(){
-const VERSION='v8.45.3';
+const VERSION='v8.45.4';
 const NAMES=['Dasher','Dancer','Prancer','Vixen','Comet','Cupid','Donner','Blitzen','Rudolph'];
 const COLORS=['#a87d52','#8f6440','#c09a6c','#74523a','#ab8a62','#86603f','#cdb48c','#664a36','#8c4128'];   // natural reindeer coats (sRGB); Rudolph a red-brown
 // Racing silks — one distinct colour per reindeer (elf coat + saddle cloth + name tag + results)
@@ -975,11 +975,25 @@ function coatMat(m, tint){
     nrm:'{ vec2 fu=furUv(); vec3 f=nz(fu*vec2(1.4,9.0)), f2=nz(fu*vec2(.5,1.6)); normal=normalize(normal+(f-.5)*.42+(f2.grr-.5)*.25); }',
     emi:'float rim=pow(1.0-abs(dot(normal,normalize(vViewPosition))),2.5); totalEmissiveRadiance+=diffuseColor.rgb*rim*.22;'});
 }
+// The model's antlers were 3.3m across on a 3.1m body, spread flat like a moose.
+// Real bulls: about half the body length across, and more up than out. Each side
+// shrinks toward its own root (ANTLER.root), so they stay planted on the skull.
+const ANTLER={x:.42, y:.72, z:.68, root:[.12,2.8,1.42]};
+function shrinkAntlers(mesh){
+  const g=mesh.geometry, [bx,by,bz]=ANTLER.root; if(g.userData.shrunk) return; g.userData.shrunk=true;
+  const p=g.attributes.position, n=g.attributes.normal, v=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i), a=Math.abs(x), s=x<0?-1:1;
+    p.setXYZ(i, a>bx ? s*(bx+(a-bx)*ANTLER.x) : x, by+(p.getY(i)-by)*ANTLER.y, bz+(p.getZ(i)-bz)*ANTLER.z);
+    if(n){ v.set(n.getX(i)/ANTLER.x,n.getY(i)/ANTLER.y,n.getZ(i)/ANTLER.z).normalize(); n.setXYZ(i,v.x,v.y,v.z); }
+  }
+  p.needsUpdate=true; if(n) n.needsUpdate=true; g.computeBoundingBox(); g.computeBoundingSphere();
+}
 function antlerMat(m){
   m.color.set(0xffffff); m.roughness=.62; m.metalness=0;
   return detail(m,'antler','obj',{
     col:`{ vec3 a=nz(vec2(vP.x+vP.z,vP.y)*.7), b=nz(vec2(vP.x*2.5,vP.y*.5+vP.z));
-      float tip=smoothstep(2.7,3.65,vP.y+(a.r-.5)*.5);
+      float tip=smoothstep(${(2.8-.1*ANTLER.y).toFixed(3)},${(2.8+.85*ANTLER.y).toFixed(3)},vP.y+(a.r-.5)*.4);
       diffuseColor.rgb=mix(S(.40,.31,.22),S(.82,.74,.61),tip)*(.6+.8*b.g); }`,
     nrm:'normal=normalize(normal+(nz(vec2(vP.x*3.0,vP.y*.7+vP.z))-.5)*.5);'});
 }
@@ -2142,7 +2156,7 @@ function setupDeer(deerScene, runClip, idleClip, idx){
     const mat=(Array.isArray(n.material)?n.material[0]:n.material).clone(), k=mat.name;
     const C=h=>new THREE.Color(h).convertSRGBToLinear();
     if(/body_tex/.test(k)){ coatMat(mat,tint); bodyMesh=n; }
-    else if(/jiao_tex/.test(k)) antlerMat(mat);
+    else if(/jiao_tex/.test(k)){ antlerMat(mat); shrinkAntlers(n); }
     else if(/eye|yandi/.test(k)){ mat.color=C(/yandi/.test(k)?0x050403:0x1d120b); mat.roughness=.12; }   // dark wet eyes
     else { mat.color=C(/kouqiang/.test(k)?0xb9a58c:0x2a2220); mat.roughness=.6; }
     n.material=mat; n.castShadow=true; n.receiveShadow=true;
@@ -4220,7 +4234,7 @@ function showResults(){
   document.getElementById('winIntBtn').addEventListener('click', ()=>startShow('win'));
   document.getElementById('again').addEventListener('click',()=>{
     overlay.innerHTML=`<div class="card">
-      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.3</small></h1>
+      <h1>The <span class="g">Reindeer</span> Dash <small style="font-size:.45em;opacity:.7">v8.45.4</small></h1>
       <p class="sub">9 runners &middot; oval track &middot; ${VERSION}</p>
       <div id="paddock"></div>
       <button class="bigBtn" id="s2" style="display:block;margin:1.5rem auto 0">${raceCount===0?'Start Race':'Race Again'}</button>

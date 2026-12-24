@@ -14,7 +14,7 @@ several per evening.
 
 - **Live:** https://tomkweb.github.io/reindeer-race
 - **Repo:** github.com/tomkweb/reindeer-race
-- **Current version:** v8.45.3 (version string appears in exactly 4 places —
+- **Current version:** v8.45.4 (version string appears in exactly 4 places —
   bump all together, verify with `grep -c`)
 
 ## Deployment
@@ -421,6 +421,8 @@ Tom (12/23/26): "more realistic, less game like". All procedural, no downloads:
   own `key`: it is the shader cache key). Ground octaves are rotated (R1/R2) or a grid shows.
 - Deer: `coatMat` caribou pattern from the bind pose, `antlerMat`, and `addFur` = 8 fur shells,
   one shared geometry, PC only (`HQ`), shown only in close shots with FX on (`furUpdate`).
+- Antlers (v8.45.4, Tom: racks too large): `shrinkAntlers` / `ANTLER` narrows the model's 3.3 m spread to ~1.5 m
+  (half the 3.1 m body, like a real bull), each side shrinking toward its root on the skull.
 - `makeElf` rebuilt (scale 1.85, was 2.2; curved saddle cloth), `makeFir` trees, `turfMat` /
   `snowBankMat` / `dirtMat` ground, clouds + forest ridges in SKY_FS, `kickUpdate` dirt/snow,
   winter-coat crowd (~3,300 on PC, ~1,650 on phones).
